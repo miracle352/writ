@@ -1,9 +1,8 @@
-# Off-chain component (MeshJS + contracts-library, beta) — GiftCard gated by
-# the Settings protocol's pause flag
+# Off-chain component (MeshJS + contracts-library, beta): the Writ SDK and CLI
 # Part of writ
 #
 # @meshsdk/core is pinned exactly in package.json, within the Mesh 2 peer
-# range of @contracts-library/meshjs, whose Settings parts src/settings.ts
+# range of @contracts-library/meshjs, whose Settings and Smart Wallet parts src/writ.ts
 # builds with a Mesh TxBuilder. Since 1.9.2, MeshWallet caches the wallet's
 # UTxOs for 10 s; a submit clears that cache as long as the wallet and the
 # contracts share one provider object (see src/node.ts). Otherwise a
@@ -26,35 +25,51 @@ build: _install
 test: _install
     @npm run --silent test
 
-# Status: the loaded blueprint, env readiness and the current Settings value.
+# Account status: balance, signers, grants and what each has left.
 dev: _install
-    npm run start
+    npx tsx src/cli.ts status
 
-# Launch the Settings instance (pause_protocol = false), owned by your wallet's
-# key, and save it to settings.json. Gift cards are bound to it. <delay> is the
-# minimum ms between proposing a change and applying it.
-settings-init delay="0": _install
-    npx tsx src/cli.ts settings-init {{delay}}
+status: _install
+    npx tsx src/cli.ts status
 
-# Pause the protocol: propose pause_protocol = true, then apply it.
-pause: _install
-    npx tsx src/cli.ts pause
+# Address and key hash of the MNEMONIC wallet (give the key hash to an owner
+# so they can grant it).
+whoami: _install
+    npx tsx src/cli.ts whoami
 
-# Unpause the protocol: propose pause_protocol = false, then apply it.
-unpause: _install
-    npx tsx src/cli.ts unpause
+# Create an account owned by the MNEMONIC wallet: launch its Settings, mint the
+# Smart Wallet with Writ installed, save writ-account.json.
+create-account fee_address="" fee_ada="1" apply_delay_ms="0": _install
+    npx tsx src/cli.ts create-account {{fee_address}} {{fee_ada}} {{apply_delay_ms}}
 
-# Create a gift card: mint a token and lock <lovelace> at the script address.
-# Submits to the local devnet if one is running (INDEXER_URL in ../.env), else
-# to Demeter (needs DEMETER_API_KEY). Needs MNEMONIC either way — see
-# .env.example.
-create token lovelace: _install
-    npx tsx src/cli.ts create {{token}} {{lovelace}}
+# Add ADA to the account (anyone can deposit).
+deposit ada: _install
+    npx tsx src/cli.ts deposit {{ada}}
 
-# Redeem the gift card produced by the create transaction <txhash>. Fails while
-# the protocol is paused.
-redeem txhash: _install
-    npx tsx src/cli.ts redeem {{txhash}}
+# Put a key on the wallet's signer list (propose, wait the delay, apply).
+add-key key: _install
+    npx tsx src/cli.ts add-key {{key}}
+
+# Grant a key up to <ada> per <days> to one recipient, valid <valid_days>.
+grant key recipient ada days="30" valid_days="365": _install
+    npx tsx src/cli.ts grant {{key}} {{recipient}} {{ada}} {{days}} {{valid_days}}
+
+# As a grant holder (MNEMONIC = the granted key): pull <ada> to <recipient>.
+pull recipient ada: _install
+    npx tsx src/cli.ts pull {{recipient}} {{ada}}
+
+revoke key: _install
+    npx tsx src/cli.ts revoke {{key}}
+
+freeze: _install
+    npx tsx src/cli.ts freeze
+
+unfreeze: _install
+    npx tsx src/cli.ts unfreeze
+
+# Owner pays out freely.
+pay address ada: _install
+    npx tsx src/cli.ts pay {{address}} {{ada}}
 
 clean:
     @rm -rf node_modules dist

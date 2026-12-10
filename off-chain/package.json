@@ -1,7 +1,7 @@
 {
   "name": "writ-off-chain",
   "version": "0.0.0",
-  "description": "Off-chain GiftCard + contracts-library Settings bindings for writ — importable as a library",
+  "description": "Writ off-chain SDK: scoped spending permissions for the contracts-library Smart Wallet",
   "type": "module",
   "main": "./dist/index.js",
   "module": "./dist/index.js",

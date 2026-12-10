@@ -1,12 +1,9 @@
 # On-chain component (Aiken + contracts-library, beta)
 # Part of writ
 #
-# The Settings validator the gift card reads is not built here: it ships
-# precompiled in @contracts-library/meshjs. Deploy and update it from the
-# off-chain component (from the project root):
-#   just -f off-chain/Justfile settings-init
-#   just -f off-chain/Justfile pause
-#   just -f off-chain/Justfile unpause
+# Builds the `writ` validator into ../blueprint/plutus.json. The Settings and
+# Smart Wallet validators Writ builds on are not built here: they ship
+# precompiled in @contracts-library/meshjs (see ../off-chain).
 
 build:
     @aiken build

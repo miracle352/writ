@@ -61,8 +61,8 @@ import {
   walletSpendRedeemer,
 } from "@contracts-library/meshjs";
 
-import { bundledBlueprint } from "./blueprint.generated.js";
-import { chainTime } from "./settings.js";
+import { validatorCode } from "./blueprint.js";
+import { chainTime } from "./chain.js";
 
 // ---------------------------------------------------------------------------
 // Types (mirror on-chain/lib/writ/types.ak)
@@ -223,9 +223,7 @@ export function stateFromJson(j: J, networkId: number): WritState {
 // ---------------------------------------------------------------------------
 
 function writCode(): string {
-  const v = bundledBlueprint?.validators.find((x) => x.title === "writ.writ.withdraw");
-  if (!v) throw new Error("writ validator not in the blueprint: run `just build` first");
-  return v.compiledCode;
+  return validatorCode("writ.writ.withdraw");
 }
 
 const keyCred = (hash: string) => ({ kind: "key", hash }) as const;
