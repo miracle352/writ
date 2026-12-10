@@ -134,8 +134,12 @@ Nothing else is restricted: the owner may spend freely and rewrite the state
    - If `end == period_end` (same period): `spent(a) + out(a) <= limits(a)`.
    - Otherwise (`end > period_end`): `out(a) <= limits(a)`.
    - `end < period_end` is rejected (no going back in time).
-6. Every output whose payment credential is not `wallet` has an address in
-   `recipients`, **except** the single fee output (rule 8).
+6. Value may leave the wallet only towards `recipients` or `fee_address`.
+   Every other output that is not at `wallet` (for example the submitter's
+   change) must be covered, asset by asset, by the transaction's non-wallet
+   inputs: `sum(other outputs) <= sum(non-wallet inputs)`. So the submitter
+   can pay the network fee and the Writ fee from its own funds and take its
+   change back, but never route wallet funds anywhere else.
 7. No hidden outflow: no proposal procedures, no treasury donation, no
    deposit-taking certificate (library `no_hidden_outflows`).
 8. If `action_fee > 0`: an output to `fee_address` holds at least
@@ -190,7 +194,7 @@ Nothing else is restricted: the owner may spend freely and rewrite the state
 | Grant holder resets its counter | Rule 9: only `period_end`/`spent` of its own grant may change, to the computed values. |
 | Back-dating into an old period | Rule 4 and `end < period_end` rejected; validity range must fit one period. |
 | Sneaking value out without an output (deposits, donations, proposals) | Rule 7. |
-| Paying itself through a "fee" output | Rule 6 allows only one fee output, at `fee_address`. |
+| Paying itself through change or a "fee" output | Rule 6: non-recipient outputs must be covered by the submitter's own inputs; only `fee_address` is exempt. |
 | Using another grant's limits | The redeemer names the key, the key must sign, and only that grant is charged. |
 | Revoked key still listed in Settings | Writ rejects it (no grant); the floor alone does not authorise spending. |
 | Leaked grant key | Loss is capped at one period's budget until the owner revokes or freezes. |
