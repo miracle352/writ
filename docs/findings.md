@@ -17,3 +17,15 @@ v0.2.0 (Aiken package v0.1.0). Each has a reproduction and what we did about it.
 - **Workaround in Writ:** launch Settings with 5 ADA (`SETTINGS_LOVELACE`).
 - **Suggested fix:** in `proposeParts` / `applyParts`, set the continuation's
   lovelace to `max(input lovelace, min-UTxO of the new output)`.
+
+## 2. MeshJS `KoiosProvider(baseUrl)` breaks keyless Koios silently
+
+- **Where:** `@meshsdk/provider` (via `@meshsdk/core` 2.0.1), `KoiosProvider`.
+- **What:** constructed with a base URL and no token, it still sets
+  `Authorization: Bearer undefined`. Public Koios answers 403, and
+  `fetchAddressUTxOs` catches the error and returns `[]`, so a funded wallet
+  looks empty ("No UTxOs in the wallet") instead of reporting an auth error.
+- **Workaround in Writ:** `createProvider` in `off-chain/src/node.ts` removes
+  the header for `KOIOS_URL`.
+- **Suggested fix:** only send `Authorization` when a token is given, and let
+  fetch errors surface instead of returning an empty list.

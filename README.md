@@ -81,6 +81,34 @@ What `just test` covers:
   (refused), to a thief's address (refused), while frozen (refused); the owner
   revokes and pays out freely.
 
+## Deployed on preprod
+
+The demo account lives on the **preprod** testnet (saved in
+[`off-chain/writ-account.json`](off-chain/writ-account.json); every script is
+parameterised per account, so each new account gets its own addresses).
+
+| What | Value |
+|------|-------|
+| Writ script hash (withdraw-0 spender) | `e23c6716109acf88f190c232dfb11820845a4b2636ed26f018d79548` |
+| Writ stake address | `stake_test17r3rceckzzdvlz83jrpr9ha3rqsggkjtycmw6fhsrrte2jq8hzayt` |
+| Smart Wallet script hash = wallet NFT policy ID | `5a5b690557e0ffdfa7a6b534cc6d4650df34d6b86793bd1241ce9680` |
+| Smart Wallet address | `addr_test1wpd9k6g92ls0lha8566nfnrdgegd7dxkhpne80gjg88fdqqwgl49l` |
+| Settings policy ID | `9908dc896980e423e95c9b9fcd4a477907ff86d48e812182facc1372` |
+| Settings address | `addr_test1wzvs3hyfdxqwgglftjdeln22gaus0lux6j8gzgvzltxpxus5qgypp` |
+
+Transactions of the demo (open them on
+[preprod.cardanoscan.io](https://preprod.cardanoscan.io)):
+
+| Step | Transaction |
+|------|-------------|
+| Launch the account's Settings | `bd7701667ef19754858afe0220f15de049fa1d7d0b64abf5a9b5bb148c2acef2` |
+| Mint the Smart Wallet with Writ installed | `d6ac1346da67f0a2d1b701abc297e86ee12fe6118cec921807d3547cdf64b24b` |
+| Deposit 200 ADA | `a1123da6b8f310a8528e267e425c224df545224390fee10619305c4bc65d505d` |
+| Propose the merchant key | `d4d7e2da10d97db20fdd3d728c1ae3e8c193525d08d822b9648c4d603b6d9ff6` |
+| Apply it | `5978fa7faad2ff8fb74d2cb6fa9a907358145b7be5d4ada11ec0a6e6023cf472` |
+| Grant: 20 ADA per 30 days to the merchant | `11bed4067c9e2ea2696068fe1830de63c0433fac938a64d57580d82366fb7908` |
+| Merchant pulls 8 ADA with its own key | `d9be2509dd80fa4a0728fe2ca2403fed50c486a932fb2257172d58a95036f49b` |
+
 ## Use it from the command line
 
 Copy `off-chain/.env.example` to `off-chain/.env.local` and set a provider

@@ -31,7 +31,8 @@ export type ProviderConfig =
   | { kind: "yaci"; url: string; adminUrl?: string }
   | { kind: "blockfrost-url"; url: string }
   | { kind: "blockfrost-project"; projectId: string }
-  | { kind: "koios"; token: string };
+  | { kind: "koios"; token: string }
+  | { kind: "koios-url"; url: string };
 
 export type WritEnv = {
   network: Network;
@@ -54,7 +55,8 @@ const demeterUrl = (network: Network, apiKey: string) =>
  *   BLOCKFROST_URL         any Blockfrost-compatible base URL (key included)
  *   BLOCKFROST_PROJECT_ID  blockfrost.io
  *   DEMETER_API_KEY        Demeter's Blockfrost port
- *   KOIOS_TOKEN            Koios
+ *   KOIOS_TOKEN            Koios (hosted, with a token)
+ *   KOIOS_URL              any Koios endpoint, e.g. https://preprod.koios.rest/api/v1 (public, no key)
  */
 export function loadEnv(envFiles = ["../.env", ".env.local", ".env"]): EnvResult {
   for (const path of envFiles) if (existsSync(path)) loadDotenv({ path, override: false });
@@ -70,7 +72,8 @@ export function loadEnv(envFiles = ["../.env", ".env.local", ".env"]): EnvResult
   else if (v("BLOCKFROST_PROJECT_ID")) provider = { kind: "blockfrost-project", projectId: v("BLOCKFROST_PROJECT_ID") };
   else if (v("DEMETER_API_KEY")) provider = { kind: "blockfrost-url", url: demeterUrl(network, v("DEMETER_API_KEY")) };
   else if (v("KOIOS_TOKEN")) provider = { kind: "koios", token: v("KOIOS_TOKEN") };
-  else missing.push("a provider: BLOCKFROST_URL, BLOCKFROST_PROJECT_ID, DEMETER_API_KEY or KOIOS_TOKEN");
+  else if (v("KOIOS_URL")) provider = { kind: "koios-url", url: v("KOIOS_URL") };
+  else missing.push("a provider: BLOCKFROST_URL, BLOCKFROST_PROJECT_ID, DEMETER_API_KEY, KOIOS_TOKEN or KOIOS_URL");
 
   if (!v("MNEMONIC")) missing.push("MNEMONIC");
   if (missing.length > 0 || !provider) return { ok: false, missing };
@@ -90,6 +93,14 @@ export function createProvider(config: ProviderConfig, network: Network): ChainP
       return new BlockfrostProvider(config.projectId);
     case "koios":
       return new KoiosProvider(network === "mainnet" ? "api" : network, config.token);
+    case "koios-url": {
+      // MeshJS sends "Authorization: Bearer undefined" when no token is given;
+      // public Koios rejects it and fetchAddressUTxOs then returns [] silently.
+      const koios = new KoiosProvider(config.url);
+      const ax = (koios as unknown as { _axiosInstance?: { defaults: { headers: Record<string, unknown> } } })._axiosInstance;
+      if (ax) delete ax.defaults.headers.Authorization;
+      return koios;
+    }
   }
 }
 

@@ -1,0 +1,14 @@
+{
+  "settingsSeed": {
+    "txHash": "d7badda1eda7ae6b4cd27298bb65dc55550136430b9d9064b25753439258eac6",
+    "outputIndex": 0
+  },
+  "owner": "c733cc8d0b6bb9e416feefb3e044748653931dd69e0894aa12c5895e",
+  "applyDelay": 0,
+  "feeAddress": "addr_test1qrrn8nydpd4mneqklmhm8czywjr98yca660q3992ztzcjhk59r09l42rtr6n9mqpgqp83uldg89puk6pvc6nnsapllzs20vljx",
+  "actionFee": "1000000",
+  "walletSeed": {
+    "txHash": "bd7701667ef19754858afe0220f15de049fa1d7d0b64abf5a9b5bb148c2acef2",
+    "outputIndex": 1
+  }
+}
