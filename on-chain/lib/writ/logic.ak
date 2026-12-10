@@ -201,39 +201,26 @@ fn charge_listed(
   }
 }
 
-/// Value may only leave the wallet towards `recipients` or `fee_address`.
-/// Any other output (e.g. the submitter's change) must be covered, asset by
-/// asset, by inputs that are not the wallet.
+/// Every output that is not at the wallet goes to one of `recipients` or to
+/// `fee_address`. Value is fungible, so a rule that compares totals (e.g.
+/// "other outputs are covered by the submitter's inputs") can be gamed: the
+/// submitter sends its own funds to a recipient and the wallet's funds
+/// elsewhere. Only a strict destination list is sound.
 pub fn destinations_allowed(
   self: Transaction,
   wallet: Credential,
   recipients: List<Address>,
   fee_address: Address,
 ) -> Bool {
-  let other_outputs =
-    list.filter(
-      self.outputs,
-      fn(o) {
-        o.address.payment_credential != wallet && !list.has(
-          recipients,
-          o.address,
-        ) && o.address != fee_address
-      },
-    )
-  let other_out = sum_values(other_outputs)
-  let external_in =
-    list.filter(
-      self.inputs,
-      fn(i) { i.output.address.payment_credential != wallet },
-    )
-      |> list.map(fn(i) { i.output })
-      |> sum_values
-  assets.flatten(assets.merge(other_out, assets.negate(external_in)))
-    |> list.all(fn(entry) { entry.3rd <= 0 })
-}
-
-fn sum_values(outputs: List<Output>) -> Assets {
-  list.foldl(outputs, assets.zero, fn(o, acc) { assets.merge(acc, o.value) })
+  list.all(
+    self.outputs,
+    fn(o) {
+      o.address.payment_credential == wallet || o.address == fee_address || list.has(
+        recipients,
+        o.address,
+      )
+    },
+  )
 }
 
 /// When `action_fee > 0`, some output to `fee_address` carries at least it.

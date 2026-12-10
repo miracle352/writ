@@ -253,28 +253,52 @@ test grant_cannot_pay_unlisted_address() fail {
   run(tx, AsGrant { key: merchant })
 }
 
-test submitter_change_is_allowed_when_self_funded() {
-  // pull_tx already returns the merchant's change from its own input.
+test submitter_change_to_its_own_recipient_address_is_allowed() {
+  // pull_tx returns the merchant's change to the merchant's address, which is
+  // one of the grant's recipients.
   let tx = pull_tx(base_state(), charged([1_000_000, 0]), ada(1_000_000), merchant, day10())
   run(tx, AsGrant { key: merchant })
 }
 
-test change_cannot_exceed_submitter_input() fail {
-  // The "change" output takes 2 ADA more than the merchant brought in:
-  // that ADA comes from the wallet and goes to a non-recipient.
+/// Regression: found by the devnet end-to-end test. The submitter brings its
+/// own ADA and sends it back to itself (an allowed recipient) while the
+/// wallet's ADA goes to a thief. Totals balance, so only a strict destination
+/// rule stops it.
+test wallet_funds_cannot_be_swapped_for_submitter_funds() fail {
   let held = ada(100_000_000)
   let tx =
     Transaction {
       ..placeholder,
       inputs: [
         input_of(wallet_output(held, base_state()), 0),
-        input_of(plain_output(thief_address(), ada(1_000_000)), 1),
+        input_of(plain_output(merchant_address(), ada(500_000_000)), 1),
       ],
       outputs: [
-        wallet_output(ada(97_000_000), charged([3_000_000, 0])),
+        wallet_output(ada(99_000_000), charged([1_000_000, 0])),
+        plain_output(thief_address(), ada(1_000_000)),
+        plain_output(fee_address(), ada(fee)),
+        plain_output(merchant_address(), ada(499_000_000)),
+      ],
+      extra_signatories: [merchant],
+      validity_range: day10(),
+    }
+  run(tx, AsGrant { key: merchant })
+}
+
+test change_to_a_non_recipient_is_rejected() fail {
+  let held = ada(100_000_000)
+  let tx =
+    Transaction {
+      ..placeholder,
+      inputs: [
+        input_of(wallet_output(held, base_state()), 0),
+        input_of(plain_output(thief_address(), ada(10_000_000)), 1),
+      ],
+      outputs: [
+        wallet_output(ada(99_000_000), charged([1_000_000, 0])),
         plain_output(merchant_address(), ada(700_000)),
         plain_output(fee_address(), ada(fee)),
-        plain_output(thief_address(), ada(3_000_000)),
+        plain_output(thief_address(), ada(10_000_000)),
       ],
       extra_signatories: [merchant],
       validity_range: day10(),
