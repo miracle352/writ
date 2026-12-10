@@ -44,7 +44,7 @@ export type WritEnv = {
 export type EnvResult = { ok: true; env: WritEnv } | { ok: false; missing: string[] };
 
 const demeterUrl = (network: Network, apiKey: string) =>
-  `https://${apiKey}.cardano-${network}.blockfrost-m1.demeter.run/api/v0`;
+  `https://${apiKey}.cardano-${network}.blockfrost-m1.dmtr.host`;
 
 /**
  * Read `../.env` (network + devnet connection) and the gitignored
