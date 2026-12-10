@@ -53,6 +53,7 @@ on-chain/    Aiken: the writ validator (validators/writ.ak, lib/writ/)
 off-chain/   TypeScript SDK (src/writ.ts) and CLI (src/cli.ts), built on
              @contracts-library/meshjs and MeshJS
 devnet/      Yaci DevKit local chain for the end-to-end tests
+frontend/    The website (Vite + React), reading the preprod account live
 spec/        Protocol specification
 docs/        Findings in the tools we used
 ```
@@ -64,8 +65,8 @@ Node.js 22+ and, for the end-to-end tests, Yaci DevKit
 (`npm install -g @bloxbean/yaci-devkit`, Linux or macOS; on Windows use WSL2).
 
 ```bash
-just build   # compile the validator and the SDK
-just test    # on-chain tests, SDK tests, then the devnet end-to-end tests
+just build   # compile the validator, the SDK and the website
+just test    # on-chain, SDK and website tests, then the devnet end-to-end tests
 ```
 
 What `just test` covers:
@@ -80,6 +81,26 @@ What `just test` covers:
   ADA a day; the merchant pulls within budget (accepted, fee paid), over budget
   (refused), to a thief's address (refused), while frozen (refused); the owner
   revokes and pays out freely.
+- **Website tests** (`frontend/src/lib/writState.test.ts`): decoding the real
+  preprod wallet datum into the grant the site shows.
+
+## Run the website
+
+```bash
+just frontend   # http://localhost:5173, against preprod
+```
+
+No key or `.env` needed: it reads the demo account through public Koios.
+`frontend/.env.example` lists the optional settings, such as pointing the site
+at another Writ account.
+
+Koios doesn't send CORS headers to browsers, so the site calls its own
+`/koios` path and the server forwards it: Vite does this locally, and
+`frontend/vercel.json` does it when deployed to Vercel (set the project's
+root directory to `frontend`).
+
+The hero video is "Elegant Fountain Pen Writing Close-Up" by ed br on Pexels,
+used under the Pexels license.
 
 ## Deployed on preprod
 
@@ -146,6 +167,9 @@ just freeze | just unfreeze | just revoke <key hash>
   **contracts-library** v0.2.0 (`@contracts-library/meshjs`,
   `contracts-library-aiken`), used unmodified.
 - Transactions are built with **MeshJS**.
+- The website uses React, Vite, the Archivo, Newsreader and JetBrains Mono
+  fonts (via Fontsource) and a Pexels stock video; the page, its datum decoder
+  and the wax seal are new work.
 - Everything under `on-chain/lib/writ`, `on-chain/validators/writ.ak`,
-  `off-chain/src/{writ,cli,node,chain,blueprint}.ts`, their tests, `spec/writ.md`
-  and `docs/` is new work from this hackathon.
+  `off-chain/src/{writ,cli,node,chain,blueprint}.ts`, `frontend/src`, their
+  tests, `spec/writ.md` and `docs/` is new work from this hackathon.

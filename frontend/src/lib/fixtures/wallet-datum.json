@@ -1,0 +1,116 @@
+{
+ "fields": [
+  {
+   "map": [
+    {
+     "k": {
+      "bytes": "e23c6716109acf88f190c232dfb11820845a4b2636ed26f018d79548"
+     },
+     "v": {
+      "fields": [
+       {
+        "list": [
+         {
+          "bytes": "c733cc8d0b6bb9e416feefb3e044748653931dd69e0894aa12c5895e"
+         }
+        ]
+       },
+       {
+        "fields": [],
+        "constructor": 0
+       },
+       {
+        "map": [
+         {
+          "k": {
+           "bytes": "979ce57ed2641489a0ed45ee1000f1a43de9a60db40dbdf364c30faf"
+          },
+          "v": {
+           "fields": [
+            {
+             "list": [
+              {
+               "fields": [
+                {
+                 "fields": [
+                  {
+                   "bytes": "979ce57ed2641489a0ed45ee1000f1a43de9a60db40dbdf364c30faf"
+                  }
+                 ],
+                 "constructor": 0
+                },
+                {
+                 "fields": [
+                  {
+                   "fields": [
+                    {
+                     "fields": [
+                      {
+                       "bytes": "0ba5de734813192b8f79fd93c1babd04a3816e4839e63a8e3ad1127c"
+                      }
+                     ],
+                     "constructor": 0
+                    }
+                   ],
+                   "constructor": 0
+                  }
+                 ],
+                 "constructor": 0
+                }
+               ],
+               "constructor": 0
+              }
+             ]
+            },
+            {
+             "list": [
+              {
+               "fields": [
+                {
+                 "bytes": ""
+                },
+                {
+                 "bytes": ""
+                },
+                {
+                 "int": 20000000
+                }
+               ],
+               "constructor": 0
+              }
+             ]
+            },
+            {
+             "int": 2592000000
+            },
+            {
+             "int": 1828475582000
+            },
+            {
+             "int": 1798848000000
+            },
+            {
+             "list": [
+              {
+               "int": 8000000
+              }
+             ]
+            }
+           ],
+           "constructor": 0
+          }
+         }
+        ]
+       }
+      ],
+      "constructor": 0
+     }
+    }
+   ]
+  },
+  {
+   "map": []
+  }
+ ],
+ "constructor": 0
+}

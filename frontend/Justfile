@@ -1,0 +1,24 @@
+# Frontend component (Vite + React): the Writ site, reading preprod live
+# Part of writ
+#
+# It talks to the chain only, never to another component's source: it reads
+# the demo account from Koios through its own /koios path (Koios sends no
+# CORS headers to browsers, so vite.config.ts and vercel.json forward it).
+
+# Install dependencies only when node_modules is missing or package.json changed.
+_install:
+    @if [ ! -d node_modules ] || [ package.json -nt node_modules ]; then npm install --no-fund --no-audit --loglevel=error; fi
+
+# Type-check and build the static site into dist/.
+build: _install
+    @npm run --silent build
+
+test: _install
+    @npm run --silent test
+
+# Run the site locally at http://localhost:5173 against preprod.
+dev: _install
+    npm run dev
+
+clean:
+    rm -rf dist node_modules

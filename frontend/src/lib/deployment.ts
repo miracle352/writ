@@ -1,0 +1,39 @@
+// The demo account deployed on preprod (see the README's "Deployed on preprod").
+// All of this is public chain data. Point the site at another account with the
+// VITE_* variables in .env (see .env.example).
+
+const env = import.meta.env;
+
+export const NETWORK_ID = 0;
+
+export const DEPLOYMENT = {
+  walletAddress:
+    env.VITE_WALLET_ADDRESS || "addr_test1wpd9k6g92ls0lha8566nfnrdgegd7dxkhpne80gjg88fdqqwgl49l",
+  settingsAddress:
+    env.VITE_SETTINGS_ADDRESS || "addr_test1wzvs3hyfdxqwgglftjdeln22gaus0lux6j8gzgvzltxpxus5qgypp",
+  writHash: env.VITE_WRIT_HASH || "e23c6716109acf88f190c232dfb11820845a4b2636ed26f018d79548",
+  walletPolicy: env.VITE_WALLET_POLICY || "5a5b690557e0ffdfa7a6b534cc6d4650df34d6b86793bd1241ce9680",
+  settingsPolicy: env.VITE_SETTINGS_POLICY || "9908dc896980e423e95c9b9fcd4a477907ff86d48e812182facc1372",
+  writStakeAddress: "stake_test17r3rceckzzdvlz83jrpr9ha3rqsggkjtycmw6fhsrrte2jq8hzayt",
+  actionFeeAda: 1,
+};
+
+export const KOIOS_URL = (env.VITE_KOIOS_URL || "/koios").replace(/\/$/, "");
+
+/** What each known transaction did (by hash prefix), so the ledger can name it. */
+const KNOWN_TXS: Record<string, string> = {
+  bd770166: "Signer settings created",
+  d6ac1346: "Account created",
+  a1123da6: "Account funded with 200 ADA",
+  d4d7e2da: "Merchant key proposed as signer",
+  "5978fa7f": "Merchant key applied",
+  "11bed406": "Grant written: 20 ADA every 30 days",
+  d9be2509: "Merchant pulled 8 ADA",
+};
+
+export const txLabel = (hash: string) => KNOWN_TXS[hash.slice(0, 8)] ?? "Account transaction";
+
+export const txUrl = (hash: string) => `https://preprod.cardanoscan.io/transaction/${hash}`;
+export const addressUrl = (addr: string) => `https://preprod.cardanoscan.io/address/${addr}`;
+
+export const REPO_URL = "https://github.com/miracle352/writ";

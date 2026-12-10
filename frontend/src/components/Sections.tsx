@@ -1,0 +1,342 @@
+import { useEffect, useRef, useState } from "react";
+import type { AccountLoad } from "../useAccount";
+import { DEPLOYMENT, REPO_URL, addressUrl, txLabel, txUrl } from "../lib/deployment";
+import { ada, ago, short } from "../lib/format";
+import { remaining } from "../lib/writState";
+
+/* ------------------------------------------------------------------ Clauses */
+
+const CLAUSES = [
+  {
+    text: "This writ lets the key",
+    note: "Only a signature from this one key can use the grant. Your own keys stay with you.",
+    check: "The key signed the transaction.",
+  },
+  {
+    text: "spend up to 20 ADA every 30 days,",
+    note: "Limits work per period and for any token, not just ADA. What was spent is stored on-chain, in the wallet's own datum.",
+    check: "This spend plus the period's total stays under every limit.",
+  },
+  {
+    text: "only to these addresses,",
+    note: "Every output must go back to the wallet, to the listed recipients, or to the Writ fee. Nothing else, not even change to the person submitting.",
+    check: "Each output's address is on the list.",
+  },
+  {
+    text: "until a date you pick,",
+    note: "After that date the grant can't be used. Nobody has to remember to cancel it.",
+    check: "The transaction can't be valid past the expiry.",
+  },
+  {
+    text: "unless you freeze or revoke it.",
+    note: "One owner transaction freezes every grant at once, or removes a single one.",
+    check: "The account isn't frozen, and the grant still exists.",
+  },
+  {
+    text: "Each pull pays Writ a 1 ADA fee.",
+    note: "The fee is part of the script, so it's paid on every pull, by every integration.",
+    check: "The fee output is in the transaction.",
+  },
+];
+
+export function Clauses() {
+  const [active, setActive] = useState(1);
+  return (
+    <section className="clauses" id="how">
+      <div className="wrap">
+        <h2 className="section-title">Every grant is one sentence, and every part of it is a rule.</h2>
+        <p className="section-lede">
+          The Writ validator checks each part before a single lovelace moves. If any part fails, the
+          transaction is rejected by the chain, not by an app.
+        </p>
+        <div className="clauses-grid">
+          <p className="clauses-text">
+            {CLAUSES.map((c, i) => (
+              <span
+                key={i}
+                role="button"
+                tabIndex={0}
+                className={`clause ${active === i ? "is-active" : ""}`}
+                onMouseEnter={() => setActive(i)}
+                onFocus={() => setActive(i)}
+                onClick={() => setActive(i)}
+                onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), setActive(i))}
+                aria-describedby={`note-${i}`}
+              >
+                {c.text}
+                <sup>{i + 1}</sup>{" "}
+              </span>
+            ))}
+          </p>
+          <ol className="notes">
+            {CLAUSES.map((c, i) => (
+              <li key={i} id={`note-${i}`} className={active === i ? "is-active" : ""}>
+                <span className="note-n">{i + 1}</span>
+                <p>{c.note}</p>
+                <p className="note-check">On-chain check: {c.check}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ---------------------------------------------------------------- Lifecycle */
+
+const STEPS = [
+  {
+    title: "Create the account",
+    body: "A contracts-library Smart Wallet with Writ installed as a spending rule. It holds your funds like any wallet.",
+    tx: "d6ac1346da67f0a2d1b701abc297e86ee12fe6118cec921807d3547cdf64b24b",
+  },
+  {
+    title: "Write a grant",
+    body: "You sign once: who, how much, how often, to whom, until when.",
+    tx: "11bed4067c9e2ea2696068fe1830de63c0433fac938a64d57580d82366fb7908",
+  },
+  {
+    title: "They pull",
+    body: "The grantee's key signs alone, whenever it needs to. You don't have to be online.",
+    tx: "d9be2509dd80fa4a0728fe2ca2403fed50c486a932fb2257172d58a95036f49b",
+  },
+  {
+    title: "Freeze or revoke",
+    body: "Stop one grant, or all of them, in a single transaction. Checked on a local chain in every test run.",
+    tx: null,
+  },
+];
+
+export function Lifecycle() {
+  return (
+    <section className="lifecycle">
+      <div className="wrap">
+        <h2 className="section-title">From signing to spending, in four transactions.</h2>
+        <ol className="steps">
+          {STEPS.map((s, i) => (
+            <li key={s.title}>
+              <span className="step-n">{i + 1}</span>
+              <h3>{s.title}</h3>
+              <p>{s.body}</p>
+              {s.tx ? (
+                <a className="step-tx" href={txUrl(s.tx)} target="_blank" rel="noreferrer">
+                  See it on preprod <span className="hash">{s.tx.slice(0, 8)}</span>
+                </a>
+              ) : (
+                <span className="step-tx is-muted">Devnet tested</span>
+              )}
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  );
+}
+
+/* --------------------------------------------------------------------- Live */
+
+function Row({ label, value }: { label: string; value: React.ReactNode }) {
+  return (
+    <div className="row">
+      <dt>{label}</dt>
+      <span className="leader" aria-hidden />
+      <dd>{value}</dd>
+    </div>
+  );
+}
+
+export function Live({ load, onRefresh }: { load: AccountLoad; onRefresh: () => void }) {
+  const d = load.data;
+  const g = d?.state?.grants[0]?.grant;
+  const limit = g?.limits[0]?.amount ?? 0n;
+  const left = g ? remaining(g, Date.now())[0] : 0n;
+  const dash = "–";
+  const readAt = d ? new Date(d.readAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : null;
+
+  return (
+    <section className="live" id="live">
+      <div className="wrap">
+        <div className="live-head">
+          <h2 className="section-title">The demo account, read straight from preprod.</h2>
+          <p className="live-status" role="status">
+            <span className={`dot ${load.status}`} aria-hidden />
+            {load.status === "loading" && "Reading from Koios…"}
+            {load.status === "ok" && `Read from Koios at ${readAt}.`}
+            {load.status === "error" && "Koios didn't answer. "}
+            <button className="link-button" onClick={onRefresh} disabled={load.status === "loading"}>
+              Read again
+            </button>
+          </p>
+        </div>
+
+        <div className="live-grid">
+          <dl className="ledger">
+            <Row label="In the wallet" value={d ? `${ada(d.balance)} ADA` : dash} />
+            <Row label="Grants" value={d?.state ? d.state.grants.length : dash} />
+            <Row label="Allowed every 30 days" value={g ? `${ada(limit)} ADA` : dash} />
+            <Row label="Spent this period" value={g ? `${ada(limit - left)} ADA` : dash} />
+            <Row label="Left this period" value={g ? `${ada(left)} ADA` : dash} />
+            <Row label="Account" value={d?.state ? (d.state.frozen ? "Frozen" : "Open") : dash} />
+            <Row label="Fee per pull" value={`${DEPLOYMENT.actionFeeAda} ADA`} />
+          </dl>
+
+          <div className="txs">
+            <h3>Transactions</h3>
+            <ul>
+              {(d?.txs ?? []).map((t) => (
+                <li key={t.hash}>
+                  <a href={txUrl(t.hash)} target="_blank" rel="noreferrer">
+                    <span className="tx-label">{txLabel(t.hash)}</span>
+                    <span className="tx-meta">
+                      <span className="hash">{t.hash.slice(0, 8)}</span> {ago(t.time)}
+                    </span>
+                  </a>
+                </li>
+              ))}
+              {!d && <li className="is-muted">{load.status === "error" ? "Nothing to show yet." : "Loading…"}</li>}
+            </ul>
+            <a className="txs-more" href={addressUrl(DEPLOYMENT.walletAddress)} target="_blank" rel="noreferrer">
+              Open the wallet on Cardanoscan
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* --------------------------------------------------------------------- Uses */
+
+const USES = [
+  {
+    who: "Subscriptions",
+    writ: "A streaming service may take 6 ADA every 30 days, only to its own address, until you cancel.",
+  },
+  {
+    who: "Payroll",
+    writ: "Your accountant's key may pay up to 2,000 USDM a month, only to the four contractors on the list.",
+  },
+  {
+    who: "Team budgets",
+    writ: "A teammate may spend 300 ADA a month on infrastructure, only to three vendors, until the quarter ends.",
+  },
+  {
+    who: "AI agents",
+    writ: "An agent may spend 25 ADA a week on API credits, only to two providers, and you can freeze it from your phone.",
+  },
+];
+
+export function Uses() {
+  return (
+    <section className="uses">
+      <div className="wrap">
+        <h2 className="section-title">Same sentence, different jobs.</h2>
+        <ul className="uses-list">
+          {USES.map((u) => (
+            <li key={u.who}>
+              <h3>{u.who}</h3>
+              <p>{u.writ}</p>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+/* --------------------------------------------------------------- Developers */
+
+const SNIPPET = `import { WritAccount, LOVELACE } from "writ-off-chain";
+
+const DAY = 86_400_000;
+const account = new WritAccount({ provider, wallet, deployment });
+
+// The owner signs once.
+await account.grant(merchantKey, {
+  recipients: [merchantAddress],
+  limits: [{ ...LOVELACE, amount: 20_000_000n }],
+  period: 30 * DAY,
+  validUntil: Date.now() + 365 * DAY,
+});
+
+// Later, signed by the merchant's key alone.
+await account.pull(merchantKey, merchantAddress, [
+  { unit: "lovelace", quantity: "8000000" },
+]);`;
+
+function Copy({ value }: { value: string }) {
+  const [done, setDone] = useState(false);
+  const t = useRef<number>();
+  useEffect(() => () => window.clearTimeout(t.current), []);
+  return (
+    <button
+      className="copy"
+      onClick={() => {
+        navigator.clipboard?.writeText(value).then(() => {
+          setDone(true);
+          t.current = window.setTimeout(() => setDone(false), 1400);
+        });
+      }}
+    >
+      {done ? "Copied" : "Copy"}
+    </button>
+  );
+}
+
+const IDS: Array<[string, string]> = [
+  ["Writ script hash", DEPLOYMENT.writHash],
+  ["Writ stake address", DEPLOYMENT.writStakeAddress],
+  ["Wallet policy", DEPLOYMENT.walletPolicy],
+  ["Wallet address", DEPLOYMENT.walletAddress],
+  ["Settings policy", DEPLOYMENT.settingsPolicy],
+];
+
+export function Developers() {
+  return (
+    <section className="dev" id="developers">
+      <div className="wrap">
+        <h2 className="section-title">Two calls to add allowances to your app.</h2>
+        <p className="section-lede">
+          The TypeScript SDK builds every transaction from contracts-library parts. The same rules
+          run in Aiken on-chain and in the SDK, so you know a pull will pass before you sign it.
+        </p>
+        <div className="dev-grid">
+          <pre className="code" aria-label="SDK example">
+            <code>{SNIPPET}</code>
+          </pre>
+          <div>
+            <dl className="ids">
+              {IDS.map(([label, value]) => (
+                <div key={label}>
+                  <dt>{label}</dt>
+                  <dd>
+                    <span className="hash">{value}</span>
+                    <Copy value={value} />
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <ul className="dev-links">
+              <li>
+                <a href={`${REPO_URL}/blob/main/spec/writ.md`} target="_blank" rel="noreferrer">
+                  Read the spec
+                </a>
+              </li>
+              <li>
+                <a href={REPO_URL} target="_blank" rel="noreferrer">
+                  Browse the code
+                </a>
+              </li>
+              <li>
+                <a href={`${REPO_URL}/blob/main/docs/findings.md`} target="_blank" rel="noreferrer">
+                  What we found in the libraries
+                </a>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

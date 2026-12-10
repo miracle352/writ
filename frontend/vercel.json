@@ -1,0 +1,7 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    { "source": "/koios/:path*", "destination": "https://preprod.koios.rest/api/v1/:path*" },
+    { "source": "/((?!koios/|assets/|media/).*)", "destination": "/index.html" }
+  ]
+}
