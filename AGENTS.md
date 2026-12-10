@@ -31,7 +31,7 @@ writ/
 ├── on-chain/                   # Aiken — validators / smart-contract logic (produces the blueprint)
 ├── off-chain/                  # MeshJS — transaction building & submission
 ├── devnet/                     # Yaci DevKit — local throwaway chain
-├── frontend/                   # Vite + React — the website (reads preprod via Koios)
+├── frontend/                   # Vite + React — the website and app (/app)
 ├── blueprint/                  # CIP-57 Plutus blueprint (plutus.json lands here after on-chain build)
 ├── spec/                       # Protocol specification (plain Markdown, not executed)
 └── README.md
@@ -85,6 +85,13 @@ the SDK, and update it in the same change.
 - Off-chain: `off-chain/src/writ.ts` mirrors the on-chain budget rules
   (`chargeGrant`) and builds every transaction from `@contracts-library/meshjs`
   parts; `cli.ts` drives it.
+- Frontend: `frontend/` is the site (`/`) and the app (`/app`). The app
+  builds transactions with the SDK as a **package** (`writ-off-chain`,
+  linked from `../off-chain` and read from its built `dist/`, which carries
+  the bundled blueprint), never from its source. `frontend/Justfile` builds
+  the SDK first. When the blueprint is missing the app says so instead of
+  crashing. Koios has no CORS, so the browser calls `/koios` and Vite or
+  `vercel.json` forwards it.
 - The Smart Wallet and Settings validators are **not** in
   `blueprint/plutus.json`: they ship precompiled in `@contracts-library/meshjs`.
   The library is pre-release and not audited; keep the Aiken and npm package

@@ -46,3 +46,13 @@ export async function readAccount(signal?: AbortSignal): Promise<AccountSnapshot
     readAt: Date.now(),
   };
 }
+
+/** Transactions touching any of these addresses, newest first. */
+export async function readTxs(addresses: string[], signal?: AbortSignal) {
+  const txs = await post<any[]>("address_txs", { _addresses: addresses }, signal);
+  const seen = new Set<string>();
+  return txs
+    .filter((t) => !seen.has(t.tx_hash) && seen.add(t.tx_hash))
+    .map((t) => ({ hash: t.tx_hash as string, time: Number(t.block_time) * 1000 }))
+    .sort((a, b) => b.time - a.time);
+}

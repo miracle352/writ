@@ -53,7 +53,7 @@ on-chain/    Aiken: the writ validator (validators/writ.ak, lib/writ/)
 off-chain/   TypeScript SDK (src/writ.ts) and CLI (src/cli.ts), built on
              @contracts-library/meshjs and MeshJS
 devnet/      Yaci DevKit local chain for the end-to-end tests
-frontend/    The website (Vite + React), reading the preprod account live
+frontend/    The website and app (Vite + React), using the SDK in the browser
 spec/        Protocol specification
 docs/        Findings in the tools we used
 ```
@@ -84,20 +84,35 @@ What `just test` covers:
 - **Website tests** (`frontend/src/lib/writState.test.ts`): decoding the real
   preprod wallet datum into the grant the site shows.
 
-## Run the website
+## Run the website and app
 
 ```bash
 just frontend   # http://localhost:5173, against preprod
 ```
 
-No key or `.env` needed: it reads the demo account through public Koios.
-`frontend/.env.example` lists the optional settings, such as pointing the site
-at another Writ account.
+No key or `.env` needed. The site at `/` reads the demo account through
+public Koios; the app at `/app` builds real transactions in the browser with
+the Writ SDK:
+
+- **Connect** a CIP-30 wallet (Eternl, Lace, …) on preprod. It signs; keys
+  never leave it.
+- **Create your own account** (two transactions, about 10 tADA). You become
+  its owner.
+- **Write a grant**: who, how much, how often, to which addresses, until
+  when. A key that isn't a signer yet is added first (propose, wait, apply),
+  so the app walks you through three signatures.
+- **Pull** from a grant your key holds, **freeze** or **unfreeze** the
+  account, **revoke** a grant, **pay out**, or **add funds**.
+- **Open** someone else's account from its details (public chain data).
+
+Settings (top right) picks the chain provider: public Koios by default, or
+your own Koios token, Demeter API key or Blockfrost project ID. Keys are saved
+in your browser only. `frontend/.env.example` lists the optional build
+settings.
 
 Koios doesn't send CORS headers to browsers, so the site calls its own
 `/koios` path and the server forwards it: Vite does this locally, and
-`frontend/vercel.json` does it when deployed to Vercel (set the project's
-root directory to `frontend`).
+`frontend/vercel.json` does it when deployed.
 
 The hero video is "Elegant Fountain Pen Writing Close-Up" by ed br on Pexels,
 used under the Pexels license.

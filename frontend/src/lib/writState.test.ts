@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import datum from "./fixtures/wallet-datum.json";
 import { remaining, writStateFromWalletDatum } from "./writState";
+import { parseAda } from "./format";
 
 const WRIT = "e23c6716109acf88f190c232dfb11820845a4b2636ed26f018d79548";
 const MERCHANT_KEY = "979ce57ed2641489a0ed45ee1000f1a43de9a60db40dbdf364c30faf";
@@ -32,5 +33,18 @@ describe("reading the preprod demo account", () => {
 
   it("returns null when the wallet has no Writ spender", () => {
     expect(writStateFromWalletDatum(datum, "00".repeat(28), 0)).toBeNull();
+  });
+});
+
+describe("parseAda", () => {
+  it("reads whole and decimal amounts", () => {
+    expect(parseAda("20")).toBe(20_000_000n);
+    expect(parseAda("2.5")).toBe(2_500_000n);
+    expect(parseAda("1,000.000001")).toBe(1_000_000_001n);
+  });
+  it("refuses zero, negatives and too many decimals", () => {
+    expect(() => parseAda("0")).toThrow();
+    expect(() => parseAda("-1")).toThrow();
+    expect(() => parseAda("1.0000001")).toThrow();
   });
 });

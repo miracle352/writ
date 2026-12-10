@@ -54,8 +54,11 @@ export default function App() {
             <a href="#how">How it works</a>
             <a href="#live">Live on preprod</a>
             <a href="#developers">Developers</a>
-            <a className="nav-cta" href={REPO_URL} target="_blank" rel="noreferrer">
+            <a href={REPO_URL} target="_blank" rel="noreferrer">
               GitHub
+            </a>
+            <a className="nav-cta" href="/app">
+              Open the app
             </a>
           </div>
         </nav>
@@ -68,11 +71,11 @@ export default function App() {
               much, how often, to whom and until when. The chain enforces it.
             </p>
             <div className="actions">
-              <a className="btn btn-light" href="#how">
-                See how a grant works
+              <a className="btn btn-light" href="/app">
+                Open the app
               </a>
-              <a className="btn btn-ghost" href="#live">
-                Check the live account
+              <a className="btn btn-ghost" href="#how">
+                See how a grant works
               </a>
             </div>
           </div>

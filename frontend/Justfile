@@ -5,8 +5,14 @@
 # the demo account from Koios through its own /koios path (Koios sends no
 # CORS headers to browsers, so vite.config.ts and vercel.json forward it).
 
+# The app builds transactions with the Writ SDK, used as a package
+# (writ-off-chain, linked from ../off-chain and read from its dist/). Build it
+# first so the site never bundles a stale copy.
+_sdk:
+    @just -f ../off-chain/Justfile build
+
 # Install dependencies only when node_modules is missing or package.json changed.
-_install:
+_install: _sdk
     @if [ ! -d node_modules ] || [ package.json -nt node_modules ]; then npm install --no-fund --no-audit --loglevel=error; fi
 
 # Type-check and build the static site into dist/.

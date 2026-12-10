@@ -22,3 +22,13 @@ export function ago(ms: number, now = Date.now()): string {
   if (h < 48) return `${h} h ago`;
   return `${Math.round(h / 24)} days ago`;
 }
+
+/** "12.5" -> 12_500_000n. Throws on anything that isn't a positive ADA amount. */
+export function parseAda(text: string): bigint {
+  const t = text.trim().replace(/,/g, "");
+  if (!/^\d+(\.\d{1,6})?$/.test(t)) throw new Error("Enter an amount in ADA, like 20 or 2.5");
+  const [whole, frac = ""] = t.split(".");
+  const v = BigInt(whole) * 1_000_000n + BigInt(frac.padEnd(6, "0"));
+  if (v <= 0n) throw new Error("The amount must be more than 0");
+  return v;
+}

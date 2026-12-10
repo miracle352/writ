@@ -29,6 +29,7 @@ const KNOWN_TXS: Record<string, string> = {
   "5978fa7f": "Merchant key applied",
   "11bed406": "Grant written: 20 ADA every 30 days",
   d9be2509: "Merchant pulled 8 ADA",
+  "3a1f3e89": "Merchant pulled 1 ADA from the app",
 };
 
 export const txLabel = (hash: string) => KNOWN_TXS[hash.slice(0, 8)] ?? "Account transaction";
