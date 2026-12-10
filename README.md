@@ -114,6 +114,11 @@ Koios doesn't send CORS headers to browsers, so the site calls its own
 `/koios` path and the server forwards it: Vite does this locally, and
 `frontend/vercel.json` does it when deployed.
 
+To host it on Vercel, import the repo and set the Root Directory to
+`frontend`; nothing else. `frontend/scripts/vercel-install.sh` installs the
+pinned Aiken, compiles the validators (the same bytes as the preprod
+deployment), builds the SDK, then the site.
+
 The hero video is "Elegant Fountain Pen Writing Close-Up" by ed br on Pexels,
 used under the Pexels license.
 
