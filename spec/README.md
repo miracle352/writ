@@ -21,5 +21,7 @@ against: if the code and the spec disagree, one of them is wrong.
 
 ## Documents
 
+- [`writ.md`](writ.md): Writ, scoped spending permissions (grants) for the
+  contracts-library Smart Wallet.
 - [`giftcard.md`](giftcard.md): the gift-card example protocol shipped with the
-  generated project. Replace it with your own protocol's spec.
+  generated project. To be removed once Writ replaces it.
