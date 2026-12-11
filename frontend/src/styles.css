@@ -1778,6 +1778,13 @@ textarea.field {
   justify-content: space-between;
   align-items: center;
 }
+.tx-wait {
+  margin-top: 8px !important;
+  padding: 8px 10px;
+  border-radius: 4px;
+  background: rgba(201, 86, 106, 0.18);
+  color: #f6dfe3;
+}
 .tx-step {
   color: rgba(244, 245, 242, 0.7);
 }

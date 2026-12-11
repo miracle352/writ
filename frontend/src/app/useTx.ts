@@ -1,4 +1,5 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { WALLET_EVENT, type WalletWait } from "./wallet";
 import type { BuiltTx } from "@meshsdk/core";
 import type { ChainProvider } from "./provider";
 
@@ -6,6 +7,38 @@ export type TxStage = "waiting" | "building" | "signing" | "submitting" | "confi
 export type TxState = { label: string; step?: string; stage: TxStage; hash?: string; error?: string };
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** The wallet call that has been waiting a while, if any, for the progress panel. */
+export function useSlowWallet(): WalletWait | null {
+  const [slow, setSlow] = useState<WalletWait | null>(null);
+  useEffect(() => {
+    const on = (e: Event) => {
+      const d = (e as CustomEvent<WalletWait>).detail;
+      if (d.state === "slow") setSlow(d);
+      else if (d.state === "done") setSlow((s) => (s && s.method === d.method ? null : s));
+    };
+    window.addEventListener(WALLET_EVENT, on);
+    return () => window.removeEventListener(WALLET_EVENT, on);
+  }, []);
+  return slow;
+}
+
+const WALLET_ASKS: Record<string, string> = {
+  getUtxos: "for your coins",
+  getChangeAddress: "for your address",
+  getUsedAddresses: "for your address",
+  getNetworkId: "which network it's on",
+  getCollateral: "for collateral",
+  signTx: "to sign",
+  submitTx: "to send the transaction",
+};
+
+/** A sentence for a wallet that is taking long to answer. */
+export function slowWalletText(w: WalletWait): string {
+  const what = WALLET_ASKS[w.method] ?? `to answer ${w.method}`;
+  if (w.method === "signTx") return `Waiting for you to sign in ${w.wallet}. If no window opened, click ${w.wallet} in the browser toolbar.`;
+  return `Still waiting for ${w.wallet} ${what}. Click ${w.wallet} in the browser toolbar: unlock it, or finish the request waiting there.`;
+}
 
 /** Turn wallet and ledger errors into something a person can act on. */
 export function explain(e: unknown): string {
@@ -17,6 +50,8 @@ export function explain(e: unknown): string {
   if (/insufficient|not enough|UTxO Balance Insufficient|InsufficientFunds/i.test(msg)) {
     return "Your wallet doesn't have enough tADA for this and its fees. Get some from the preprod faucet.";
   }
+  const noAnswer = msg.match(/\S+ didn't answer "\w+" within \d+ s\..*$/);
+  if (noAnswer) return noAnswer[0];
   if (/INSUFFICIENT_COLLATERAL|cannot cover the collateral/i.test(msg)) {
     return "Your wallet has no plain-ADA funds free to use as collateral. Add a few tADA, or set collateral in your wallet's settings (Lace: Settings, Collateral), then try again.";
   }

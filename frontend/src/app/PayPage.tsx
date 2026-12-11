@@ -16,7 +16,7 @@ import { ACCOUNT_RESERVE, createAccountFlow } from "./flows";
 import { createProvider, describeProvider, loadProviderSettings, saveProviderSettings } from "./provider";
 import { SettingsDialog, WalletDialog } from "./dialogs";
 import { writeGrant } from "./panels";
-import { useTx, type TxState } from "./useTx";
+import { slowWalletText, useSlowWallet, useTx, type TxState } from "./useTx";
 import type { ConnectedWallet } from "./wallet";
 import { chainTime } from "writ-off-chain";
 
@@ -341,6 +341,7 @@ function TxToast({ tx, onClose }: { tx: TxState; onClose: () => void }) {
     error: "Not sent.",
   };
   const finished = tx.stage === "done" || tx.stage === "error";
+  const slow = useSlowWallet();
   return (
     <div className={`tx-panel is-${tx.stage}`} role="status" aria-live="polite">
       <div className="tx-panel-head">
@@ -352,6 +353,7 @@ function TxToast({ tx, onClose }: { tx: TxState; onClose: () => void }) {
         )}
       </div>
       {tx.step && <p className="tx-step">{tx.step}</p>}
+      {slow && !finished && <p className="tx-wait">{slowWalletText(slow)}</p>}
       <p>{tx.stage === "error" ? tx.error : text[tx.stage]}</p>
       {tx.hash && (
         <a className="chip on-dark" href={txUrl(tx.hash)} target="_blank" rel="noreferrer">

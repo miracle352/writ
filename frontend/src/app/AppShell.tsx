@@ -19,7 +19,7 @@ import {
 import { createProvider, describeProvider, loadProviderSettings, saveProviderSettings } from "./provider";
 import { ImportDialog, SettingsDialog, WalletDialog } from "./dialogs";
 import { AmountForm, GrantCard, GrantForm, writeGrant } from "./panels";
-import { useTx, type TxState } from "./useTx";
+import { slowWalletText, useSlowWallet, useTx, type TxState } from "./useTx";
 import type { ConnectedWallet } from "./wallet";
 import { Modal } from "./Modal";
 import { AccountMenu } from "./AccountMenu";
@@ -499,6 +499,7 @@ const STAGE_TEXT: Record<TxState["stage"], string> = {
 
 function TxPanel({ tx, onClose }: { tx: TxState; onClose: () => void }) {
   const finished = tx.stage === "done" || tx.stage === "error";
+  const slow = useSlowWallet();
   return (
     <div className={`tx-panel is-${tx.stage}`} role="status" aria-live="polite">
       <div className="tx-panel-head">
@@ -510,6 +511,7 @@ function TxPanel({ tx, onClose }: { tx: TxState; onClose: () => void }) {
         )}
       </div>
       {tx.step && <p className="tx-step">{tx.step}</p>}
+      {slow && !finished && <p className="tx-wait">{slowWalletText(slow)}</p>}
       <p>{tx.stage === "error" ? tx.error : STAGE_TEXT[tx.stage]}</p>
       {tx.hash && (
         <a className="chip on-dark" href={txUrl(tx.hash)} target="_blank" rel="noreferrer">
