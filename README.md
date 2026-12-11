@@ -37,6 +37,11 @@ checkout at [/pay](https://writ-main.vercel.app/pay).
 3. Open [the app](https://writ-main.vercel.app/app): your account is there.
    Freeze it, unfreeze it, write another grant, or revoke one.
 
+To pay in dollars instead, open
+[the same checkout priced in tUSD](https://writ-main.vercel.app/pay?to=addr_test1qzteeet76fjpfzdqa4z7uyqq7xjrm6dxpk6qm00nvnpsltct5h08xjqnry4c770aj0qm40gy5wqkujpeucaguwk3zf7qxyf7hq&usd=5&every=30&months=12&name=Demo%20merchant)
+and click "Get 100 tUSD" first. tUSD is a preprod test dollar anyone can
+mint; it stands in for a stablecoin like USDM.
+
 No wallet? The app also opens the live demo account read-only, and every
 step is covered by `just test` on a local devnet.
 
@@ -71,7 +76,49 @@ in the library is forked.
   address, enforced by the validator. The user never pays it; the merchant or
   operator does.
 
+- **Subscriptions run by themselves.** `just keeper` runs as the merchant and
+  pulls each grant when its period starts, like a card subscription.
+- **Budgets in any asset.** A grant can cap ADA and tokens at once, for
+  example 20 ADA and 25 tUSD every 30 days.
+- **Cheap pulls.** The owner can put the account's scripts on chain once
+  (reference scripts). A pull then drops from 12.5 KB to 1.2 KB (see
+  [Costs](#costs)).
+
 The full rules, invariants and threat model are in [`spec/writ.md`](spec/writ.md).
+
+### Why not the library's own spenders?
+
+contracts-library already ships Smart Wallet spenders such as
+`lovelace_spending_period_limit`, `full_recipient_allow_list` and
+`asset_allow_list`. They are wallet-wide: none of them looks at who signed,
+so each one caps every spend, the owner's included, with one limit and one
+list for the whole wallet.
+
+Writ is the per-key version. Each key gets its own grant: its own budget per
+asset, its own recipients, its own expiry, revocable on its own, while the
+owner stays unrestricted and can freeze every grant at once. That is what a
+merchant, a payroll bot or an agent needs, and it can't be expressed by
+stacking the wallet-wide spenders. They still compose: a wallet can install
+a library spender next to Writ as an extra wallet-wide cap, because the
+Smart Wallet runs every installed spender on every spend.
+
+## Costs
+
+Measured on preprod, December 2026 (fee in tADA; limits per transaction:
+16,384 bytes, 17.5M memory units, 10B CPU steps).
+
+| Transaction | Size | Fee | Memory | CPU |
+|---|---|---|---|---|
+| Pull, scripts attached | 12,497 B (76%) | 0.82 | 1.36M (7.7%) | 0.46B (4.6%) |
+| Pull, reference scripts | 1,176 B (7%) | 0.49 | 1.36M (7.7%) | 0.46B (4.6%) |
+| Pull in tUSD, reference scripts | 1,305 B | 0.51 | | |
+| Owner writes a grant, reference scripts | 1,047 B | 0.47 | | |
+| Owner publishes the reference scripts | | 0.4, plus a 50.9 ADA deposit the owner can take back | | |
+
+A grant key also pays Writ's fee (1 ADA) on each pull. The deposit sits at
+an address only the owner's key unlocks (`just reclaim-refs` returns it), so
+the owner's wallet never spends it by accident. Each account has its own
+scripts, so each account publishes its own.
 
 ## Repository
 
@@ -123,12 +170,16 @@ What `just test` covers:
   every threat in the spec (see SECURITY.md), plus property tests on the budget math. Switching
   off any single rule in the validator makes at least one test fail.
 - **SDK tests** (`off-chain/src/writ.test.ts`): the off-chain mirror of the
-  budget rules.
+  budget rules, and what the keeper pulls when.
 - **Devnet end-to-end** (`off-chain/src/writ.integration.test.ts`): on a real
   local chain, an owner creates an account, adds a merchant key, grants it 20
-  ADA a day; the merchant pulls within budget (accepted, fee paid), over budget
-  (refused), to a thief's address (refused), while frozen (refused); the owner
-  revokes and pays out freely.
+  ADA; the merchant pulls within budget (accepted, fee paid), over budget
+  (refused), to a thief's address (refused), while frozen (refused). The owner
+  publishes reference scripts and the merchant pulls through them (under
+  2 KB, the thief still refused), then the owner takes the deposit back. A
+  grant in tUSD: pulled in tUSD, over budget and ADA refused. The owner
+  revokes and pays out freely, and a checkout account starts with its grant.
+- **CI** runs all of it on every push, devnet included (the badge above).
 - **Website tests** (`frontend/src/lib/writState.test.ts`): decoding the real
   preprod wallet datum into the grant the site shows.
 
@@ -215,6 +266,20 @@ Transactions of the demo (open them on
 | Apply it | `5978fa7faad2ff8fb74d2cb6fa9a907358145b7be5d4ada11ec0a6e6023cf472` |
 | Grant: 20 ADA per 30 days to the merchant | `11bed4067c9e2ea2696068fe1830de63c0433fac938a64d57580d82366fb7908` |
 | Merchant pulls 8 ADA with its own key | `d9be2509dd80fa4a0728fe2ca2403fed50c486a932fb2257172d58a95036f49b` |
+| Owner publishes the reference scripts | `279f1c1629d1a320edc4b0920c617237d20cb643f76c101eaa2128d59a120845` |
+| Merchant pulls 1 ADA through them (1,281 bytes) | `273e7fcc82d008dea5ab273a59de11f8ca244046031481f5de0c63834e5462c6` |
+| Deposit 300 tUSD | `3278ea6bd2ba2dbf29e5c1a42401195c0828d78fb32e77ecc7264af646827822` |
+| Grant: 20 ADA and 25 tUSD per 30 days | `86eb75bab2fb581a828f89f734faed11a64849ffc9799766b67a9c74534158d1` |
+| Merchant pulls 5 tUSD | `8a09b5131b7bf4d6905a54b2db4796ce97bf5eecb8f71391a0733505910c2b54` |
+
+Subscriptions and checkout:
+
+| Step | Transaction |
+|------|-------------|
+| Keeper pulls 2 ADA at a period start (`keeper-demo.json`) | `1a06d232145e924d083567976e729e5656efd4472e0114fd13d0aa8f5d17b3ad` |
+| ...and again at the next one | `b09125fd02748a16150e6763c9790f7a963eb45e38d8bb3c068198f99bc542fd` |
+| Checkout in tUSD: account created with the grant and 15 tUSD, one transaction | `0dda9de7c7b222231ad75262cf6a84dea849f03658b60f718014f9fd72b2f083` |
+| Keeper collects the first 5 tUSD from it | `ca33d8c53fa60373318504a58ca3a984af78696776107399762411e41de50f96` |
 
 ## Use it from the command line
 
@@ -231,7 +296,22 @@ just grant <key hash> <merchant address> 20 30   # 20 ADA every 30 days
 just pull <merchant address> 8      # merchant: pull within the grant
 just status                         # balance, signers, what each grant has left
 just freeze | just unfreeze | just revoke <key hash>
+just publish-refs | just reclaim-refs  # owner: cheap pulls, deposit back
+just mint-tusd 100                  # preprod test dollars, for token grants
 ```
+
+**Subscriptions.** As the merchant, run the keeper. It pulls every grant you
+hold when its period starts, and does nothing in between:
+
+```bash
+just keeper                         # every 60 s, accounts in writ-account.json
+just keeper 0 keeper.json           # one pass, for cron
+```
+
+`keeper.json` is a list of `{ "account": <file or deployment>, "to"?, "ada"? }`
+(see `keeper.example.json`); without `ada` it pulls the grant's full limit.
+On preprod, `keeper-demo.json` holds a 2 ADA every 5 minutes grant that the
+keeper collected at each period start.
 
 ## Security
 

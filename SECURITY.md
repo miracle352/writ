@@ -58,6 +58,16 @@ real ledger: over-budget, a thief's address, a frozen account, a revoked key.
 - **Bounded state:** at most 8 grants, 16 recipients and 8 limits per grant,
   to keep transactions within size and execution limits.
 - **The fee is a flat amount per pull**, set when the account is created.
+- **Reference scripts are only a size and fee saving.** The validator checks
+  the same rules however the scripts are supplied. The scripts sit at
+  `sig(owner)`, so only the owner can move them; if they are spent, the SDK
+  attaches the scripts again and spends keep working, only bigger.
+- **The keeper holds the merchant's key.** It can only do what that grant
+  allows, so a compromised keeper machine is the same as a stolen grant key:
+  at most one period's budget.
+- **tUSD is not money.** Anyone can mint it; it only stands in for a
+  stablecoin on preprod. On mainnet a grant would name a real stablecoin's
+  policy, and the validator treats every asset the same way.
 - **Tool issues we found** (and worked around) are in
   [`docs/findings.md`](docs/findings.md).
 

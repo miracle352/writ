@@ -176,6 +176,8 @@ Nothing else is restricted: the owner may spend freely and rewrite the state
 | Deposit           | anyone        | Smart Wallet `Deposit` (Writ is not involved). |
 | Owner spend       | owner         | `Spend` (`AsOwner`). |
 | Close             | admin         | Smart Wallet `Close`; Writ unregisters and its deposit is refunded. |
+| Publish reference scripts | owner | Off-chain only, no validator involved: the wallet and Writ scripts go into outputs at a native-script address that only the owner key unlocks (`sig(owner)`). Spends then reference them instead of carrying them. Reclaiming spends those outputs back to the owner. Writ's rules don't depend on how a script is provided. |
+| Keeper pull       | grant holder  | An ordinary Pull, made by an off-chain keeper once per period: nothing is pulled if the grant was already charged in the current period, or has expired. The chain enforces the same rules as for any pull. |
 
 ## Invariants
 
@@ -207,6 +209,17 @@ Nothing else is restricted: the owner may spend freely and rewrite the state
 | Junk tokens deposited into the wallet | Not a theft risk (unlisted assets have limit 0) and pulls keep working; a depositor allow-list from the library can block it. |
 | Parking funds at the wallet's script address with the attacker's stake key | Only the NFT-bearing output counts as the wallet, so value moved to any other output at the script address is charged like a payment (and the library's spend check refuses such outputs anyway). |
 | One fee output for pulls from two accounts (double satisfaction) | Rule 6: each account accepts only its own wallet, its grant's recipients and `fee_address` as destinations, so another account's continuation can't sit in the same transaction unless the owner listed it. |
+
+## Relation to the library's spenders
+
+The library's withdrawal scripts (`lovelace_spending_period_limit`,
+`full_recipient_allow_list`, `asset_allow_list`, …) never read the
+transaction's signatories: each one constrains every spend of the wallet,
+the owner's included. Writ's rules depend on which key signed (the redeemer
+names it, and it must sign), so each grant has its own limits while owners
+stay unrestricted. The two compose: a wallet may list a library spender next
+to Writ in `spenders` as a wallet-wide cap, since the Smart Wallet runs every
+listed spender on every `Spend`.
 
 ## Out of scope (for now)
 
