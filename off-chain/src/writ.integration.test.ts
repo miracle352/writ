@@ -11,6 +11,9 @@ import {
   launchAccountSettings,
   LOVELACE,
   mintAccount,
+  mintTestDollars,
+  TEST_DOLLAR,
+  TEST_DOLLAR_UNIT,
   WritAccount,
 } from "./writ.js";
 
@@ -204,6 +207,26 @@ const DAY = 86_400_000;
     await submit(provider, (await account.reclaimReferenceScripts())!);
     expect((await account.view()).refs).toEqual({ wallet: undefined, writ: undefined });
     await submit(provider, await account.ownerPay(merchantAddress, lovelace(1n * ADA)));
+
+    step('7c. A grant in tUSD');
+    // 7c. Budgets per asset: 10 tUSD per period, pulled in tUSD.
+    const tusd = (n: bigint) => [{ unit: TEST_DOLLAR_UNIT, quantity: (n * 1_000_000n).toString() }];
+    await submit(provider, await mintTestDollars(base, 100n * 1_000_000n));
+    await submit(provider, await account.deposit(tusd(40n)));
+    await submit(
+      provider,
+      await account.grant(merchantKey, {
+        recipients: [merchantAddress],
+        limits: [{ policy: TEST_DOLLAR.policy, name: TEST_DOLLAR.name, amount: 10_000_000n }],
+        period: 30 * 86_400_000,
+        validUntil: Date.now() + 30 * 86_400_000,
+      }),
+    );
+    await submit(provider, await asMerchant.pull(merchantKey, merchantAddress, tusd(10n)));
+    await expect(asMerchant.pull(merchantKey, merchantAddress, tusd(1n))).rejects.toThrow(/over budget/);
+    await expect(asMerchant.pull(merchantKey, merchantAddress, lovelace(1n * ADA))).rejects.toThrow(/does not allow/);
+    const usdLeft = (await account.view()).balance.find((a) => a.unit === TEST_DOLLAR_UNIT)?.quantity;
+    expect(usdLeft).toBe("30000000");
 
     step('8. Checkout: an account that starts with a grant');
     // One flow for a new customer: the merchant is a signer from the start and
