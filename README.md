@@ -11,6 +11,24 @@ Built for the Cardano DevX Hackathon (Dec 2026) on IOG's
 Smart Wallet, scaffolded with
 [cardano-init](https://github.com/input-output-hk/cardano-init).
 
+**Live on preprod:** [writ-main.vercel.app](https://writ-main.vercel.app), with the
+app at [/app](https://writ-main.vercel.app/app) and the subscription checkout
+at [/pay](https://writ-main.vercel.app/pay).
+
+## Try it in five minutes
+
+1. Install [Lace](https://www.lace.io) or [Eternl](https://eternl.io), switch it
+   to **preprod**, and get test ADA from the
+   [faucet](https://docs.cardano.org/cardano-testnets/tools/faucet).
+2. Open [the checkout for a sample merchant](https://writ-main.vercel.app/pay?to=addr_test1qzteeet76fjpfzdqa4z7uyqq7xjrm6dxpk6qm00nvnpsltct5h08xjqnry4c770aj0qm40gy5wqkujpeucaguwk3zf7qxyf7hq&ada=6&every=30&months=12&name=Demo%20merchant)
+   and approve it: two signatures create an account that holds the
+   merchant's grant and your funds.
+3. Open [the app](https://writ-main.vercel.app/app): your account is there.
+   Freeze it, unfreeze it, write another grant, or revoke one.
+
+No wallet? The app also opens the live demo account read-only, and every
+step is covered by `just test` on a local devnet.
+
 ## Team
 
 - Olupitan Iyanuoluwa Oluwatobi (Miracle), [@miracle352](https://github.com/miracle352)
@@ -58,6 +76,26 @@ pitch/       Pitch deck (PDF and its HTML source)
 spec/        Protocol specification
 docs/        Findings in the tools we used
 ```
+
+## How this fits cardano-init
+
+The project keeps cardano-init's contract between components:
+
+- `on-chain/` builds `blueprint/plutus.json`; `off-chain/` reads the Writ
+  validator only from there (bundled into its package at build time) and
+  degrades with a clear message when it's missing.
+- Chain connections come from `.env` (`INDEXER_URL`, …) with a public
+  fallback; the devnet's `dev` writes them.
+- Every component's `Justfile` has `build`, `test` and `clean`; only those
+  are aggregated at the top level.
+
+cardano-init has no frontend role, and the hackathon asks for one, so
+`frontend/` is added next to the generated components. It uses the off-chain
+component the way any dApp would use a published SDK: as a package
+(`writ-off-chain`, built to `off-chain/dist`), never by reaching into its
+source. Its `Justfile` builds that package first. The contracts-library
+Smart Wallet and Settings validators come precompiled from
+`@contracts-library/meshjs`, as the library intends.
 
 ## Build and test
 

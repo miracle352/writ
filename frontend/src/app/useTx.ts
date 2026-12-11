@@ -17,6 +17,9 @@ export function explain(e: unknown): string {
   if (/insufficient|not enough|UTxO Balance Insufficient|InsufficientFunds/i.test(msg)) {
     return "Your wallet doesn't have enough tADA for this and its fees. Get some from the preprod faucet.";
   }
+  if (/INSUFFICIENT_COLLATERAL|cannot cover the collateral/i.test(msg)) {
+    return "Your wallet has no plain-ADA funds free to use as collateral. Add a few tADA, or set collateral in your wallet's settings (Lace: Settings, Collateral), then try again.";
+  }
   if (/BadInputs|Unknown transaction input|already spent/i.test(msg)) {
     return "Your wallet or the account changed while this was being built. Wait a few seconds and try again.";
   }
