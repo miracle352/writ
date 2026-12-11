@@ -120,11 +120,11 @@ export function Lifecycle() {
               <h3>{s.title}</h3>
               <p>{s.body}</p>
               {s.tx ? (
-                <a className="step-tx" href={txUrl(s.tx)} target="_blank" rel="noreferrer">
-                  See it on preprod <span className="hash">{s.tx.slice(0, 8)}</span>
+                <a className="chip" href={txUrl(s.tx)} target="_blank" rel="noreferrer" aria-label={`Transaction ${s.tx} on Cardanoscan`}>
+                  Preprod tx <span className="hash">{s.tx.slice(0, 8)}</span>
                 </a>
               ) : (
-                <span className="step-tx is-muted">Devnet tested</span>
+                <span className="chip is-pending">Tested on devnet</span>
               )}
             </li>
           ))}
@@ -164,7 +164,7 @@ export function Live({ load, onRefresh }: { load: AccountLoad; onRefresh: () => 
             {load.status === "loading" && "Reading from Koios…"}
             {load.status === "ok" && `Read from Koios at ${readAt}.`}
             {load.status === "error" && "Koios didn't answer. "}
-            <button className="link-button" onClick={onRefresh} disabled={load.status === "loading"}>
+            <button className="pill-button" onClick={onRefresh} disabled={load.status === "loading"}>
               Read again
             </button>
           </p>

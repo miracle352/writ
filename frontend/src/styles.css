@@ -175,7 +175,7 @@ a {
   grid-template-columns: minmax(0, 1fr) minmax(0, 470px);
   align-items: center;
   gap: clamp(32px, 6vw, 96px);
-  padding-block: clamp(24px, 4vh, 56px) clamp(100px, 18.5vw, 300px);
+  padding-block: clamp(24px, 4vh, 56px) clamp(110px, 21vw, 330px);
 }
 
 .hero-copy h1 {
@@ -231,7 +231,7 @@ a {
 .footer-mark {
   font-weight: 800;
   font-stretch: 125%;
-  line-height: 0.72;
+  line-height: 0.73;
   letter-spacing: -0.02em;
   text-align: center;
   user-select: none;
@@ -246,7 +246,7 @@ a {
   font-size: clamp(5rem, 25.5vw, 30rem);
   color: var(--paper-2);
   opacity: 0.94;
-  transform: translateY(8%);
+  padding-bottom: clamp(10px, 1.6vw, 24px);
 }
 
 /* ------------------------------------------------------------- Writ doc */
@@ -562,14 +562,32 @@ a {
   font-size: 0.9375rem;
   flex: 1;
 }
-.step-tx {
+.chip {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   font-size: 0.8125rem;
-  color: var(--seal);
-  text-underline-offset: 3px;
+  font-weight: 600;
+  color: var(--ink);
+  text-decoration: none;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  padding: 6px 12px;
+  transition: border-color 0.15s, background-color 0.15s;
 }
-.step-tx .hash {
+.chip .hash {
+  font-weight: 400;
   color: var(--ink-3);
-  margin-left: 4px;
+}
+a.chip:hover {
+  border-color: var(--ink);
+  background: #fff;
+}
+.chip.is-pending {
+  border-style: dashed;
+  color: var(--ink-3);
+  font-weight: 500;
 }
 
 /* Live ledger on ink */
@@ -594,6 +612,25 @@ a {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+.pill-button {
+  font: inherit;
+  font-size: 0.8125rem;
+  color: var(--paper-2);
+  background: none;
+  border: 1px solid rgba(244, 245, 242, 0.35);
+  border-radius: 999px;
+  padding: 4px 12px;
+  cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+.pill-button:hover {
+  border-color: var(--paper-2);
+  background: rgba(244, 245, 242, 0.08);
+}
+.pill-button:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 .dot {
   width: 8px;
@@ -808,15 +845,25 @@ a {
 .footer-inner ul {
   list-style: none;
   display: flex;
-  gap: 20px;
+  flex-wrap: wrap;
+  gap: 8px 24px;
   margin: 0;
   padding: 0;
+}
+.footer-inner a {
+  color: var(--ink);
+  text-decoration: none;
+  font-weight: 600;
+}
+.footer-inner a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 .footer-mark {
   font-size: clamp(5rem, 25.5vw, 30rem);
   color: var(--ink);
-  margin-top: clamp(32px, 5vw, 64px);
-  transform: translateY(12%);
+  margin-top: clamp(40px, 6vw, 80px);
+  padding-bottom: clamp(10px, 1.6vw, 24px);
 }
 
 /* ------------------------------------------------------------ Responsive */

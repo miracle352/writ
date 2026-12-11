@@ -104,6 +104,9 @@ export default function App() {
           </p>
           <ul>
             <li>
+              <a href="/app">Open the app</a>
+            </li>
+            <li>
               <a href={REPO_URL} target="_blank" rel="noreferrer">
                 GitHub
               </a>
