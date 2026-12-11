@@ -1,25 +1,36 @@
 # Writ
 
-**Spending permissions for Cardano accounts.** Give a merchant, a bot or an AI
-agent its own key with a budget: "up to 20 USDM every 30 days, only to this
-address, until June". The chain enforces it. The money stays in your account
-until it is actually pulled, and you can revoke or freeze any key in one
-transaction.
+[![test](https://github.com/miracle352/writ/actions/workflows/test.yml/badge.svg)](https://github.com/miracle352/writ/actions/workflows/test.yml)
+
+**Live on preprod:** [writ-main.vercel.app](https://writ-main.vercel.app)
+
+**Give someone a budget, not your keys.** Writ adds spending permissions to
+Cardano smart wallets: give a merchant, a bot or an agent its own key with a
+budget like "up to 20 USDM every 30 days, only to this address, until
+June". The chain enforces it. The money stays in your account until it is
+actually pulled, and you can freeze or revoke any key in one transaction.
+
+[![Writ's website, with a live grant from preprod written out as a document](docs/img/site.jpg)](https://writ-main.vercel.app)
+
+| The app: a grant you hold, with its budget | The checkout: a subscription approved in two signatures |
+|---|---|
+| [![The Writ app](docs/img/app.jpg)](https://writ-main.vercel.app/app) | [![The Writ checkout](docs/img/checkout.jpg)](https://writ-main.vercel.app/pay) |
 
 Built for the Cardano DevX Hackathon (Dec 2026) on IOG's
 [contracts-library](https://github.com/input-output-hk/contracts-library)
 Smart Wallet, scaffolded with
 [cardano-init](https://github.com/input-output-hk/cardano-init).
 
-**Live on preprod:** [writ-main.vercel.app](https://writ-main.vercel.app), with the
-app at [/app](https://writ-main.vercel.app/app) and the subscription checkout
-at [/pay](https://writ-main.vercel.app/pay).
+The app is at [/app](https://writ-main.vercel.app/app) and the subscription
+checkout at [/pay](https://writ-main.vercel.app/pay).
 
 ## Try it in five minutes
 
 1. Install [Lace](https://www.lace.io) or [Eternl](https://eternl.io), switch it
    to **preprod**, and get test ADA from the
-   [faucet](https://docs.cardano.org/cardano-testnets/tools/faucet).
+   [faucet](https://docs.cardano.org/cardano-testnets/tools/faucet). If the
+   faucet won't send any, [open an issue](https://github.com/miracle352/writ/issues/new?title=tADA%20please&body=My%20preprod%20address:%20)
+   with your preprod address and we'll send some.
 2. Open [the checkout for a sample merchant](https://writ-main.vercel.app/pay?to=addr_test1qzteeet76fjpfzdqa4z7uyqq7xjrm6dxpk6qm00nvnpsltct5h08xjqnry4c770aj0qm40gy5wqkujpeucaguwk3zf7qxyf7hq&ada=6&every=30&months=12&name=Demo%20merchant)
    and approve it: two signatures create an account that holds the
    merchant's grant and your funds.
@@ -39,9 +50,7 @@ Cardano has no `approve()`. If a service wants to charge you every month, you
 either sign every payment or lock money in an escrow up front. If a bot or an
 agent acts for you, it holds a key that can move everything. Ethereum wallets
 (MetaMask, Coinbase) and Solana now ship scoped permissions and allowances;
-Cardano doesn't have them yet. The AlphaGrowth DeFi audit lists the missing
-pieces this fills: a smart account with spending policies that apps can use
-as a signer, policy-bounded keys for agents, and recurring business payments.
+Cardano doesn't have them yet.
 
 ## How it works
 
