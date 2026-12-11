@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Writ: pitch</title>
+<style>
+@font-face { font-family: "Archivo"; src: url(assets/fonts/archivo-latin-wdth-normal.woff2) format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; }
+@font-face { font-family: "Newsreader"; src: url(assets/fonts/newsreader-latin-standard-normal.woff2) format("woff2"); font-weight: 200 800; }
+@font-face { font-family: "Newsreader"; src: url(assets/fonts/newsreader-latin-standard-italic.woff2) format("woff2"); font-weight: 200 800; font-style: italic; }
+@font-face { font-family: "JBMono"; src: url(assets/fonts/jetbrains-mono-latin-wght-normal.woff2) format("woff2"); font-weight: 100 800; }
+
+:root {
+  --ink: #0f1a2e; --ink-2: #22314f; --ink-3: #4a5872;
+  --paper: #e8ebe7; --paper-2: #f4f5f2; --rule: #b9c0c8;
+  --seal: #8a2232; --seal-light: #c9566a; --ok: #3f7a52;
+}
+@page { size: 1920px 1080px; margin: 0; }
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body { font-family: "Archivo", Arial, sans-serif; color: var(--ink); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.slide {
+  width: 1920px; height: 1080px; position: relative; overflow: hidden;
+  background: var(--paper); padding: 110px 140px; page-break-after: always; break-after: page;
+}
+.slide.dark { background: var(--ink); color: var(--paper-2); }
+.slide.mid { background: var(--ink-2); color: var(--paper-2); }
+h1, h2 { font-weight: 700; font-stretch: 88%; letter-spacing: -0.025em; margin: 0; line-height: 1.02; }
+h2 { font-size: 84px; max-width: 18ch; }
+.lede { font-size: 34px; line-height: 1.42; color: var(--ink-3); max-width: 48ch; margin: 32px 0 0; }
+.dark .lede, .mid .lede { color: rgba(244,245,242,.75); }
+.serif { font-family: "Newsreader", Georgia, serif; }
+.mono { font-family: "JBMono", monospace; }
+.foot { position: absolute; left: 140px; right: 140px; bottom: 56px; display: flex; justify-content: space-between; font-size: 22px; color: var(--ink-3); }
+.dark .foot, .mid .foot { color: rgba(244,245,242,.55); }
+.src { font-size: 18px; color: var(--ink-3); }
+.dark .src, .mid .src { color: rgba(244,245,242,.5); }
+
+/* Cover */
+.cover { padding: 0; background: var(--ink) url(assets/pen.jpg) center/cover; color: var(--paper-2); }
+.cover::before { content: ""; position: absolute; inset: 0;
+  background: linear-gradient(90deg, rgba(15,26,46,.94) 0%, rgba(15,26,46,.6) 55%, rgba(15,26,46,.2) 100%),
+              linear-gradient(180deg, rgba(15,26,46,.3), rgba(15,26,46,.9)); }
+.cover .inner { position: absolute; left: 140px; top: 120px; width: 1100px; }
+.cover h1 { font-size: 118px; line-height: .96; }
+.cover p { font-size: 34px; line-height: 1.4; color: rgba(244,245,242,.82); margin: 32px 0 0; max-width: 40ch; }
+.cover .mark { position: absolute; left: 0; right: 0; bottom: -70px; text-align: center; font-weight: 800; font-stretch: 125%;
+  font-size: 430px; line-height: .72; color: var(--paper-2); opacity: .94; letter-spacing: -.02em; }
+.cover .who { position: absolute; right: 140px; top: 70px; text-align: right; font-size: 24px; color: rgba(244,245,242,.7); line-height: 1.5; }
+
+/* The writ card */
+.writ { background: repeating-linear-gradient(0deg, rgba(15,26,46,.035) 0 1px, transparent 1px 6px), linear-gradient(170deg,#f7f7f3,#e9ebe5);
+  color: var(--ink); border-radius: 4px; padding: 54px 64px; box-shadow: 0 4px 6px rgba(5,10,20,.3), 0 40px 90px -30px rgba(5,10,20,.7); }
+.writ .head { display: flex; justify-content: space-between; border-bottom: 1px solid var(--rule); padding-bottom: 18px; margin-bottom: 26px; font-size: 22px; color: var(--ink-3); }
+.writ .head i { font-family: "Newsreader"; font-size: 28px; color: var(--ink); }
+.writ .body { font-family: "Newsreader"; font-size: 50px; line-height: 1.72; margin: 0; }
+.blank { border-bottom: 2px solid var(--ink-3); padding: 0 6px; font-style: italic; color: var(--ink-2); }
+sup.n { font-family: "Archivo"; font-size: 22px; color: var(--seal); font-weight: 700; margin-left: 2px; }
+
+/* Grids and blocks */
+.cols { display: grid; gap: 64px; margin-top: 70px; }
+.c2 { grid-template-columns: 1fr 1fr; } .c3 { grid-template-columns: repeat(3, 1fr); } .c4 { grid-template-columns: repeat(4, 1fr); }
+.block h3 { font-size: 36px; margin: 0 0 14px; font-weight: 650; }
+.block p { font-size: 27px; line-height: 1.45; margin: 0; color: var(--ink-3); }
+.dark .block p, .mid .block p { color: rgba(244,245,242,.72); }
+.rule-top { border-top: 3px solid currentColor; padding-top: 26px; }
+.num { font-weight: 800; font-stretch: 125%; font-size: 64px; line-height: 1; margin-bottom: 18px; }
+
+table { border-collapse: collapse; width: 100%; font-size: 28px; }
+th, td { text-align: left; padding: 18px 20px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font-size: 22px; color: var(--ink-3); font-weight: 600; }
+td.r, th.r { text-align: right; font-variant-numeric: tabular-nums; }
+table.tight th, table.tight td { padding: 12px 20px; }
+tr.total td { font-weight: 700; border-top: 3px solid var(--ink); border-bottom: 0; }
+.dark table th, .dark table td { border-color: rgba(244,245,242,.18); }
+.dark th { color: rgba(244,245,242,.6); }
+.dark tr.total td { border-top-color: var(--paper-2); }
+.hl { color: var(--seal); }
+.dark .hl { color: var(--seal-light); }
+.okc { color: var(--ok); }
+
+.shot { border-radius: 8px; box-shadow: 0 30px 70px -25px rgba(5,10,20,.6); border: 1px solid rgba(15,26,46,.15); display: block; }
+.tag { display: inline-block; font-size: 20px; border: 1.5px solid currentColor; border-radius: 999px; padding: 4px 14px; margin: 0 8px 8px 0; }
+.big { font-size: 150px; font-weight: 800; font-stretch: 110%; line-height: .9; letter-spacing: -.03em; }
+.list { font-size: 30px; line-height: 1.5; margin: 0; padding-left: 1.1em; }
+.list li { margin-bottom: 14px; }
+.seal { width: 150px; height: 150px; }
+</style>
+</head>
+<body>
+
+<!-- 1 · Cover -->
+<section class="slide cover">
+  <div class="who">Cardano DevX Hackathon, December 2026<br />Miracle, solo builder</div>
+  <div class="inner">
+    <h1>Give someone a budget, not your keys.</h1>
+    <p>Writ adds spending permissions to Cardano smart wallets: who can spend, how much, how often, to whom and until when. The chain enforces it.</p>
+  </div>
+  <div class="mark">WRIT</div>
+</section>
+
+<!-- 2 · Problem -->
+<section class="slide">
+  <h2>On Cardano, letting someone spend for you means handing over everything.</h2>
+  <p class="lede">A wallet has one rule: whoever holds the key can move all of it. So you either share the key, or sign every single payment yourself.</p>
+  <div class="cols c4">
+    <div class="block rule-top"><h3>Subscriptions</h3><p>A service can't charge you monthly. You pay by hand, or you don't.</p></div>
+    <div class="block rule-top"><h3>Payroll</h3><p>An accountant can't run payments without full access to the treasury.</p></div>
+    <div class="block rule-top"><h3>Team budgets</h3><p>No company card: a teammate either has the key or waits for you.</p></div>
+    <div class="block rule-top"><h3>AI agents</h3><p>An agent that pays for things needs a key, so its mistakes cost everything.</p></div>
+  </div>
+  <div class="foot"><span>Writ</span><span>The problem</span></div>
+</section>
+
+<!-- 3 · The product -->
+<section class="slide dark">
+  <h2 style="max-width:22ch">Every grant is one sentence. Every part of it is a rule.</h2>
+  <div style="margin-top:70px; width:1500px">
+    <div class="writ">
+      <div class="head"><i>Writ no. 1</i><span>Live on Cardano preprod</span></div>
+      <p class="body">This writ lets the key <span class="blank">979ce5…0faf</span><sup class="n">1</sup> spend up to <span class="blank">20 ADA</span> every <span class="blank">30 days</span><sup class="n">2</sup>, only to <span class="blank">addr_test1qz…f7hq</span><sup class="n">3</sup>, until <span class="blank">10 Dec 2027</span><sup class="n">4</sup>, unless the owner freezes or revokes it<sup class="n">5</sup>.</p>
+    </div>
+  </div>
+  <div class="cols c3" style="margin-top:60px; gap:48px">
+    <div class="block"><p><b class="hl">1–2</b> Only that key can use it, within a per-period limit for any token. Spend is tracked on-chain.</p></div>
+    <div class="block"><p><b class="hl">3–4</b> Every output must go to the wallet, a listed recipient or the fee. It stops on its own at the end date.</p></div>
+    <div class="block"><p><b class="hl">5</b> The owner freezes every grant, or revokes one, in a single transaction. No waiting period.</p></div>
+  </div>
+</section>
+
+<!-- 4 · How it works -->
+<section class="slide">
+  <h2>A plug-in for the contracts-library Smart Wallet.</h2>
+  <p class="lede">Writ is a withdraw-0 “spender” script that the Smart Wallet runs on every spend. The wallet holds the funds; Writ decides what a grant key may do with them.</p>
+  <div class="cols c3">
+    <div class="block rule-top"><div class="num">01</div><h3>Owner signs once</h3><p>Writes a grant into the wallet's own datum: key, recipients, limits per token, period, expiry.</p></div>
+    <div class="block rule-top"><div class="num">02</div><h3>Grantee signs alone</h3><p>Pulls within budget whenever it needs to. Writ checks the key, the window, the limit, the destinations and the fee.</p></div>
+    <div class="block rule-top"><div class="num">03</div><h3>Owner stays in control</h3><p>Freeze, revoke, pay out freely. Funds never leave the owner's wallet except under these rules.</p></div>
+  </div>
+  <p class="src" style="margin-top:60px">Aiken v1.1.24, Plutus V3, contracts-library v0.2.0, MeshJS 2. Validator about 5.5 KB. Spec: spec/writ.md.</p>
+  <div class="foot"><span>Writ</span><span>How it works</span></div>
+</section>
+
+<!-- 5 · Live: app -->
+<section class="slide mid">
+  <div style="display:grid; grid-template-columns: 640px 1fr; gap:80px; align-items:center; height:100%">
+    <div>
+      <h2 style="font-size:76px">It works today, in the browser, on preprod.</h2>
+      <p class="lede" style="font-size:30px">Connect Eternl or Lace, create an account, write a grant, pull, freeze. The app builds every transaction in the browser with the Writ SDK; the wallet only signs.</p>
+      <p class="lede" style="font-size:30px">Bring your own provider key: Koios, Demeter or Blockfrost.</p>
+    </div>
+    <img class="shot" src="assets/app.png" style="width:1000px" />
+  </div>
+</section>
+
+<!-- 6 · Checkout -->
+<section class="slide">
+  <div style="display:grid; grid-template-columns: 1fr 640px; gap:80px; align-items:center; height:100%">
+    <img class="shot" src="assets/checkout.png" style="width:1000px" />
+    <div>
+      <h2 style="font-size:76px">Subscribe with Writ.</h2>
+      <p class="lede" style="font-size:30px">A merchant makes a link or a button. The customer sees the request written out as a writ and approves in <b>two signatures</b>: the account is created with the merchant's grant in it, and funded, in one transaction.</p>
+      <p class="lede" style="font-size:30px">Then the merchant pulls each period. The customer can freeze or cancel at any time.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 7 · Why now -->
+<section class="slide dark">
+  <h2 style="max-width:20ch">The rest of the industry already ships this. Cardano doesn't.</h2>
+  <div class="cols c3">
+    <div class="block rule-top"><h3>Coinbase, on Base</h3><p>Spend Permissions let an app charge a smart wallet on a schedule, and power Base Subscriptions for recurring USDC payments.</p></div>
+    <div class="block rule-top"><h3>MetaMask</h3><p>Advanced Permissions (ERC-7715): limited, time-bound spending such as “10 USDC a day”, granted once.</p></div>
+    <div class="block rule-top"><h3>Stripe Billing</h3><p>Charges 0.7% of billing volume on top of card fees. Recurring billing is a real business.</p></div>
+  </div>
+  <p class="lede" style="margin-top:70px">On Cardano, the closest projects each cover one case: agent guardrails (Beni), payment channels (Subbit), a single subscription contract. Writ is the general allowance primitive, built on contracts-library's Smart Wallet.</p>
+  <p class="src" style="position:absolute; bottom:56px; left:140px; right:140px">Sources: docs.cdp.coinbase.com (Spend Permissions, Base Subscriptions); docs.metamask.io (Advanced Permissions, ERC-7715); stripe.com/billing/pricing.</p>
+</section>
+
+<!-- 8 · Business model -->
+<section class="slide">
+  <h2>Three ways Writ earns.</h2>
+  <div class="cols c3">
+    <div class="block rule-top">
+      <div class="num">0.5 ADA</div>
+      <h3>Per pull, on-chain</h3>
+      <p>A flat fee in every grant pull, paid by the grantee to Writ and enforced by the validator itself, so it holds across every integration. (1 ADA on preprod; set per account.)</p>
+    </div>
+    <div class="block rule-top">
+      <div class="num">$29/mo</div>
+      <h3>Merchant Pro</h3>
+      <p>Hosted billing: automatic pulls on schedule, webhooks, a customer list, failed-payment retries, reports. The parts a merchant shouldn't run.</p>
+    </div>
+    <div class="block rule-top">
+      <div class="num">Deals</div>
+      <h3>Wallets and platforms</h3>
+      <p>Licensed SDK and support for wallets, agent platforms and payroll tools that want allowances built in.</p>
+    </div>
+  </div>
+  <div class="foot"><span>Writ</span><span>Business model</span></div>
+</section>
+
+<!-- 9 · Unit economics -->
+<section class="slide">
+  <h2 style="max-width:22ch">For a $10 monthly subscription, Writ costs a merchant about 60% less.</h2>
+  <div style="display:grid; grid-template-columns: 1fr 1fr; gap:90px; margin-top:64px">
+    <table>
+      <tr><th>Cards + Stripe Billing</th><th class="r">per charge</th></tr>
+      <tr><td>Card processing, 2.9% + 30¢</td><td class="r">$0.59</td></tr>
+      <tr><td>Billing, 0.7% of volume</td><td class="r">$0.07</td></tr>
+      <tr class="total"><td>Total</td><td class="r">$0.66</td></tr>
+    </table>
+    <table>
+      <tr><th>Writ, measured on preprod</th><th class="r">per pull</th></tr>
+      <tr><td>Writ fee, 0.5 ADA</td><td class="r">$0.10</td></tr>
+      <tr><td>Network fee today, 0.80 ADA</td><td class="r">$0.16</td></tr>
+      <tr class="total"><td>Total</td><td class="r hl">$0.26</td></tr>
+    </table>
+  </div>
+  <p class="lede" style="font-size:28px; margin-top:54px">Every pull carries the full scripts today. Moving them to reference scripts is planned and should cut the network fee by well over half. No chargebacks, settlement in one block, works for customers without cards.</p>
+  <p class="src" style="position:absolute; bottom:56px; left:140px; right:140px">ADA at $0.20, an assumption (quotes ranged about $0.16–$0.25 in December 2026). Network fee: preprod pulls d9be2509 and 3a1f3e89, 0.80 ADA each. Stripe: published US rates.</p>
+</section>
+
+<!-- 10 · Path to profit -->
+<section class="slide dark">
+  <h2>The path to profit, 12 months after mainnet.</h2>
+  <table style="margin-top:44px; font-size:27px" class="tight">
+    <tr><th></th><th class="r">Conservative</th><th class="r">Base</th><th class="r">Upside</th></tr>
+    <tr><td>Merchants on Pro</td><td class="r">25</td><td class="r">60</td><td class="r">200</td></tr>
+    <tr><td>Paying subscribers per merchant</td><td class="r">200</td><td class="r">400</td><td class="r">1,000</td></tr>
+    <tr><td>Pulls per month</td><td class="r">5,000</td><td class="r">24,000</td><td class="r">200,000</td></tr>
+    <tr><td>Pull fees (0.5 ADA at $0.20)</td><td class="r">$500</td><td class="r">$2,400</td><td class="r">$20,000</td></tr>
+    <tr><td>Pro plans ($29)</td><td class="r">$725</td><td class="r">$1,740</td><td class="r">$5,800</td></tr>
+    <tr><td>Running costs (provider, hosting, monitoring)</td><td class="r">−$800</td><td class="r">−$1,000</td><td class="r">−$2,500</td></tr>
+    <tr class="total"><td>Monthly operating profit, before salaries</td><td class="r">$425</td><td class="r okc">$3,140</td><td class="r okc">$23,300</td></tr>
+  </table>
+  <p class="lede" style="font-size:26px; margin-top:30px; max-width:70ch">Each pull costs Writ nothing to serve: the grantee pays the network fee, and the fee is enforced on-chain. Revenue grows with payment volume, not with headcount. The base case covers one full-time salary in most of the world.</p>
+  <p class="src" style="position:absolute; bottom:56px; left:140px; right:140px">Assumptions, not results. One pull per subscriber per month. Excludes deal revenue, salaries and the one-off audit.</p>
+</section>
+
+<!-- 11 · Proof -->
+<section class="slide">
+  <h2>Built to be checked.</h2>
+  <div class="cols c4" style="margin-top:80px">
+    <div class="block"><div class="big">31</div><p>on-chain tests, including property tests. Switching off any one of the 13 rules makes a test fail.</p></div>
+    <div class="block"><div class="big">9</div><p>devnet steps run end to end on every <span class="mono">just test</span>: theft, over-budget, freeze, revoke, checkout.</p></div>
+    <div class="block"><div class="big">1</div><p>real exploit found by our own end-to-end test and closed before deployment: the strict destination rule.</p></div>
+    <div class="block"><div class="big">4</div><p>findings in the tools, written up with fixes for contracts-library, MeshJS and Koios.</p></div>
+  </div>
+  <p class="lede" style="font-size:28px; margin-top:70px">Every flow in the app was run on preprod through the UI: create, fund, grant to a new key, pull, refuse over budget, freeze, unfreeze, and the two-signature checkout.</p>
+  <div class="foot"><span>Writ</span><span>Proof</span></div>
+</section>
+
+<!-- 12 · Roadmap -->
+<section class="slide mid">
+  <h2>From preprod to mainnet.</h2>
+  <div class="cols c2" style="gap:110px">
+    <ol class="list">
+      <li><b>Audit</b> the validator and the contracts-library integration.</li>
+      <li><b>Reference scripts</b> to cut the network fee per pull.</li>
+      <li><b>Merchant Pro</b>: hosted pulls, webhooks, customer list.</li>
+      <li><b>Stablecoin grants</b> (USDM, USDA): limits already work for any token.</li>
+      <li><b>Trade permissions</b>: let a key swap within limits, not just pay.</li>
+    </ol>
+    <div>
+      <p class="lede" style="margin-top:0; font-size:32px">What would speed it up:</p>
+      <ul class="list" style="margin-top:20px">
+        <li>Pilot merchants with recurring revenue.</li>
+        <li>A wallet partner to show grants natively.</li>
+        <li>Audit funding.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 13 · Close -->
+<section class="slide cover" style="background-position: 60% center">
+  <div class="inner">
+    <h1 style="font-size:120px">Writ.<br/>Allowances for Cardano.</h1>
+    <p class="mono" style="font-size:30px; margin-top:50px">github.com/miracle352/writ</p>
+    <p style="font-size:30px; margin-top:16px">Live on preprod. Open the app, connect a wallet, try it.</p>
+  </div>
+  <div class="mark">WRIT</div>
+</section>
+
+</body>
+</html>

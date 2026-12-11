@@ -54,6 +54,7 @@ off-chain/   TypeScript SDK (src/writ.ts) and CLI (src/cli.ts), built on
              @contracts-library/meshjs and MeshJS
 devnet/      Yaci DevKit local chain for the end-to-end tests
 frontend/    The website and app (Vite + React), using the SDK in the browser
+pitch/       Pitch deck (PDF and its HTML source)
 spec/        Protocol specification
 docs/        Findings in the tools we used
 ```
@@ -129,6 +130,12 @@ deployment), builds the SDK, then the site.
 
 The hero video is "Elegant Fountain Pen Writing Close-Up" by ed br on Pexels,
 used under the Pexels license.
+
+## Pitch
+
+[`pitch/writ-pitch.pdf`](pitch/writ-pitch.pdf): the problem, the product, the
+business model and the path to profit. Its source is `pitch/deck.html`,
+rendered to PDF with Chromium.
 
 ## Deployed on preprod
 
