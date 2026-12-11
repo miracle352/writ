@@ -1,0 +1,77 @@
+# Security
+
+Writ runs on Cardano **preprod**. It has **not been audited**, and neither
+has the contracts-library it builds on (pre-release, pinned at Aiken
+v0.1.0 and `@contracts-library/meshjs` 0.2.0). Use test ADA only.
+
+This page says what a grant key can and can't do, which attacks we checked,
+and where each defence is tested. The rules themselves are in
+[`spec/writ.md`](spec/writ.md); the tests are in
+[`on-chain/lib/writ/logic.test.ak`](on-chain/lib/writ/logic.test.ak).
+
+## What a grant key can do
+
+It can move, within one period, at most its limit of each listed asset, to
+its listed recipients, until its end date, while the account isn't frozen,
+and only if the transaction pays the Writ fee. Everything else it tries is
+rejected by the chain.
+
+It can't: pay anyone else, move an asset that isn't listed, reset or move its
+counter, touch other grants, unfreeze the account, add owners, change the
+signer list, or close the wallet.
+
+## Attacks we checked
+
+| Attack | Why it fails | Test |
+|---|---|---|
+| Spend more than the limit, in one pull or across several in a period | The grant's counter is stored on-chain and checked on every pull | `grant_cannot_exceed_limit`, `..._across_pulls_in_same_period`, `prop_charge_never_exceeds_limit` |
+| Pay an address that isn't a recipient | Every output must be the wallet, a recipient or the fee address | `grant_cannot_pay_unlisted_address` |
+| Swap wallet funds for the submitter's own funds | Same strict destination rule. **Our own devnet test found this one** in an earlier, looser rule ("outflow covered by recipients"); the rule was replaced before deployment | `wallet_funds_cannot_be_swapped_for_submitter_funds` |
+| Send "change" to a non-recipient | Same rule, no exceptions for change | `change_to_a_non_recipient_is_rejected` |
+| Move value out without an output (donation, deposits, proposals) | Rejected outright for grant spends | `hidden_outflow_is_rejected` |
+| Park funds at the wallet's script address with the attacker's stake key | Only the NFT-bearing output counts as the wallet, so anything else at that address is charged like a payment; the library's spend check also refuses such outputs | `parking_funds_cannot_skip_the_counter`, `parking_funds_at_the_wallet_script_counts_as_spending` |
+| One fee output for pulls from two accounts (double satisfaction) | Each account accepts only its own wallet, recipients and fee address as destinations, so a second account's output is refused | `one_fee_cannot_serve_two_accounts` |
+| Move junk tokens someone deposited, or use them to block pulls | Unlisted assets have limit 0; pulls of listed assets keep working | `grant_cannot_move_unlisted_asset`, `junk_tokens_do_not_block_pulls` |
+| Reset the counter, or back-date into an old period | The next state must equal exactly what Writ computes; the validity range must fit one period | `grant_cannot_reset_its_counter`, `backdating_into_an_old_period_is_rejected`, `validity_spanning_two_periods_is_rejected` |
+| Touch other grants, unfreeze, add an owner | Only this grant's `period_end` and `spent` may change | `grant_cannot_touch_other_grants`, `grant_cannot_unfreeze_or_add_owner` |
+| Use a revoked, expired or frozen grant | Checked on every pull | `revoked_key_cannot_spend`, `expired_grant_cannot_spend`, `frozen_wallet_blocks_grants` |
+| Skip the fee | A fee output is required | `fee_is_required` |
+| Make an owner key also a grantee | Refused when the state is written, including at account creation | `state_rejects_owner_as_grant_key`, devnet step 9 |
+
+**The tests check the right thing.** For each rule we switched the check off
+and confirmed a test fails (mutation testing): every one of the 13 rules is
+caught. The same was done for the parking and double-satisfaction defences.
+The devnet end-to-end run (`just test`) repeats the main attacks against a
+real ledger: over-budget, a thief's address, a frozen account, a revoked key.
+
+## Limits we know about
+
+- **Signer changes take effect immediately on the demo and app-made
+  accounts.** Settings supports a delay between proposing and applying a
+  signer change; these accounts use 0 so testers don't wait. Only the owner
+  can propose, so this matters only if the owner key is stolen, and then the
+  owner key already controls everything. Mainnet accounts should use a delay.
+- **The owner is one key.** If it is lost or stolen, the account is too. The
+  Smart Wallet supports M-of-N signers; a recovery setup is planned.
+- **A stolen grant key** can take up to one period's budget before the owner
+  freezes or revokes it.
+- **Bounded state:** at most 8 grants, 16 recipients and 8 limits per grant,
+  to keep transactions within size and execution limits.
+- **The fee is a flat amount per pull**, set when the account is created.
+- **Tool issues we found** (and worked around) are in
+  [`docs/findings.md`](docs/findings.md).
+
+## The website and app
+
+- Wallet keys never leave the wallet: the app builds transactions and the
+  wallet signs them (CIP-30).
+- Provider keys someone enters in Settings are kept in that browser only.
+- The hosted site's own Demeter key stays on the server; `frontend/api/chain.ts`
+  forwards only the routes the app uses (tested in `api/chain.test.ts`).
+- On the checkout page the merchant's name comes from the link, so the page
+  says it isn't verified and shows the only address payments can go to.
+
+## Reporting
+
+Please open an issue on this repository, or contact
+[@miracle352](https://github.com/miracle352) on GitHub.

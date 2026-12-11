@@ -3,7 +3,9 @@
 
 use aiken/fuzz
 use aiken/interval.{Interval}
-use cardano/address.{Address, Script, from_script, from_verification_key}
+use cardano/address.{
+  Address, Inline, Script, VerificationKey, from_script, from_verification_key,
+}
 use cardano/assets.{Assets}
 use cardano/transaction.{
   InlineDatum, Input, NoDatum, Output, OutputReference, Transaction, placeholder,
@@ -225,6 +227,114 @@ test grant_cannot_move_unlisted_asset() fail {
         wallet_output(ada(100_000_000), charged([0, 0])),
         plain_output(merchant_address(), other),
         plain_output(fee_address(), ada(fee)),
+      ],
+      extra_signatories: [merchant],
+      validity_range: day10(),
+    }
+  run(tx, AsGrant { key: merchant })
+}
+
+// ----------------------------------------------------------------------------
+// Known attack classes (SECURITY.md)
+// ----------------------------------------------------------------------------
+
+/// The wallet's script address, but with the attacker's staking key. Funds
+/// parked here aren't the wallet (no NFT) and their stake would earn for the
+/// attacker.
+fn parked_address() -> Address {
+  Address {
+    payment_credential: Script(wallet_hash),
+    stake_credential: Some(Inline(VerificationKey(thief))),
+  }
+}
+
+test parking_funds_at_the_wallet_script_counts_as_spending() fail {
+  // Moving 90 ADA to a copy of the wallet address is charged like a payment,
+  // and 90 ADA is over the 20 ADA limit.
+  let held = ada(100_000_000)
+  let tx =
+    Transaction {
+      ..placeholder,
+      inputs: [input_of(wallet_output(held, base_state()), 0)],
+      outputs: [
+        wallet_output(ada(10_000_000), charged([90_000_000, 0])),
+        plain_output(parked_address(), ada(90_000_000)),
+        plain_output(fee_address(), ada(fee)),
+      ],
+      extra_signatories: [merchant],
+      validity_range: day10(),
+    }
+  run(tx, AsGrant { key: merchant })
+}
+
+test parking_funds_cannot_skip_the_counter() fail {
+  // Even within the limit, parking can't be passed off as free: the grant's
+  // counter has to go up by what left the wallet.
+  let held = ada(100_000_000)
+  let tx =
+    Transaction {
+      ..placeholder,
+      inputs: [input_of(wallet_output(held, base_state()), 0)],
+      outputs: [
+        wallet_output(ada(95_000_000), charged([0, 0])),
+        plain_output(parked_address(), ada(5_000_000)),
+        plain_output(fee_address(), ada(fee)),
+      ],
+      extra_signatories: [merchant],
+      validity_range: day10(),
+    }
+  run(tx, AsGrant { key: merchant })
+}
+
+/// A second Writ account, to try one fee for two pulls (double satisfaction).
+fn other_wallet_output(value: Assets) -> Output {
+  let other = #"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+  Output {
+    ..wallet_output(ada(0), base_state()),
+    address: from_script(other),
+    value: assets.merge(value, assets.from_asset(other, wallet_token, 1)),
+  }
+}
+
+test one_fee_cannot_serve_two_accounts() fail {
+  // Two accounts pulled in one transaction with a single fee output: this
+  // account's rule refuses the other account's output as a destination.
+  let tx =
+    Transaction {
+      ..placeholder,
+      inputs: [
+        input_of(wallet_output(ada(100_000_000), base_state()), 0),
+        input_of(other_wallet_output(ada(100_000_000)), 1),
+      ],
+      outputs: [
+        wallet_output(ada(95_000_000), charged([5_000_000, 0])),
+        other_wallet_output(ada(95_000_000)),
+        plain_output(merchant_address(), ada(10_000_000)),
+        plain_output(fee_address(), ada(fee)),
+      ],
+      extra_signatories: [merchant],
+      validity_range: day10(),
+    }
+  run(tx, AsGrant { key: merchant })
+}
+
+test junk_tokens_do_not_block_pulls() {
+  // Anyone can deposit tokens into a wallet. They stay put, and pulls of the
+  // listed assets keep working.
+  let junk = assets.from_asset(#"dddddddddddddddddddddddddddddddddddddddddddddddddddddddd", "JUNK", 1_000)
+  let held = assets.merge(ada(100_000_000), junk)
+  let tx =
+    Transaction {
+      ..placeholder,
+      inputs: [
+        input_of(wallet_output(held, base_state()), 0),
+        input_of(plain_output(merchant_address(), ada(5_000_000)), 1),
+      ],
+      outputs: [
+        wallet_output(assets.merge(ada(90_000_000), junk), charged([10_000_000, 0])),
+        plain_output(merchant_address(), ada(10_000_000)),
+        plain_output(fee_address(), ada(fee)),
+        plain_output(merchant_address(), ada(5_000_000 - fee)),
       ],
       extra_signatories: [merchant],
       validity_range: day10(),

@@ -110,8 +110,8 @@ just test    # on-chain, SDK and website tests, then the devnet end-to-end tests
 
 What `just test` covers:
 
-- **31 on-chain tests** (`on-chain/lib/writ/logic.test.ak`): every rule and
-  every threat in the spec, plus property tests on the budget math. Switching
+- **35 on-chain tests** (`on-chain/lib/writ/logic.test.ak`): every rule and
+  every threat in the spec (see SECURITY.md), plus property tests on the budget math. Switching
   off any single rule in the validator makes at least one test fail.
 - **SDK tests** (`off-chain/src/writ.test.ts`): the off-chain mirror of the
   budget rules.
@@ -224,15 +224,20 @@ just status                         # balance, signers, what each grant has left
 just freeze | just unfreeze | just revoke <key hash>
 ```
 
-## Security notes
+## Security
+
+[`SECURITY.md`](SECURITY.md) lists what a grant key can and can't do, every
+attack we checked (including double satisfaction and parking funds at the
+wallet's script address), the test that covers each, and the limits we know
+about. In short:
 
 - Our devnet test caught a flaw in the first design: allowing "change"
   outputs as long as the submitter's own inputs covered them can be gamed,
   because ADA is fungible. Destinations are now a strict list. The regression
   test is `wallet_funds_cannot_be_swapped_for_submitter_funds`.
+- Mutation testing: switching off any one of the rules makes a test fail.
 - A leaked grant key can lose at most one period's budget before the owner
   revokes or freezes it.
-- The admin key (which can close the wallet) should be a different, cold key.
 - [`docs/findings.md`](docs/findings.md) lists issues we found in the
   libraries while building.
 

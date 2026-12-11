@@ -204,7 +204,9 @@ Nothing else is restricted: the owner may spend freely and rewrite the state
 | Revoked key still listed in Settings | Writ rejects it (no grant); the floor alone does not authorise spending. |
 | Leaked grant key | Loss is capped at one period's budget until the owner revokes or freezes. |
 | Leaked owner key | Out of scope for Writ: the admin (cold key) can `Close`. Recommend a different admin key. |
-| Junk tokens deposited into the wallet | Not a theft risk (unlisted assets have limit 0); a depositor allow-list from the library can block it. |
+| Junk tokens deposited into the wallet | Not a theft risk (unlisted assets have limit 0) and pulls keep working; a depositor allow-list from the library can block it. |
+| Parking funds at the wallet's script address with the attacker's stake key | Only the NFT-bearing output counts as the wallet, so value moved to any other output at the script address is charged like a payment (and the library's spend check refuses such outputs anyway). |
+| One fee output for pulls from two accounts (double satisfaction) | Rule 6: each account accepts only its own wallet, its grant's recipients and `fee_address` as destinations, so another account's continuation can't sit in the same transaction unless the owner listed it. |
 
 ## Out of scope (for now)
 
