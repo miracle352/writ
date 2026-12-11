@@ -1,4 +1,4 @@
-import { defineConfig } from "vite";
+import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
 import wasm from "vite-plugin-wasm";
 import { nodePolyfills } from "vite-plugin-node-polyfills";
@@ -18,7 +18,21 @@ const koios = {
   },
 };
 
-export default defineConfig({
+// Locally, /chain goes to your Demeter port when DEMETER_BLOCKFROST_URL or
+// DEMETER_API_KEY is set in .env.local (read here only, never bundled), the
+// same as api/chain.ts does on Vercel.
+function chainProxy(mode: string) {
+  const env = loadEnv(mode, process.cwd(), "");
+  const base =
+    env.DEMETER_BLOCKFROST_URL?.trim().replace(/\/+$/, "") ||
+    (env.DEMETER_API_KEY?.trim() ? `https://${env.DEMETER_API_KEY.trim()}.cardano-preprod.blockfrost-m1.dmtr.host` : "");
+  if (!base) return {};
+  return {
+    "/chain": { target: base, changeOrigin: true, rewrite: (path: string) => path.replace(/^\/chain/, "") },
+  };
+}
+
+export default defineConfig(({ mode }) => ({
   plugins: [react(), wasm(), nodePolyfills({ include: ["buffer", "process", "crypto", "stream", "util", "events"], globals: { Buffer: true, process: true } })],
   resolve: {
     dedupe: ["@meshsdk/core", "react", "react-dom"],
@@ -30,6 +44,6 @@ export default defineConfig({
   },
   optimizeDeps: { include: ["writ-off-chain"] },
   build: { target: "es2022", chunkSizeWarningLimit: 6000, commonjsOptions: { transformMixedEsModules: true, strictRequires: true } },
-  server: { port: 5173, proxy: koios },
-  preview: { port: 4173, proxy: koios },
-});
+  server: { port: 5173, proxy: { ...koios, ...chainProxy(mode) } },
+  preview: { port: 4173, proxy: { ...koios, ...chainProxy(mode) } },
+}));

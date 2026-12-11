@@ -16,7 +16,8 @@ import {
   saveAccount,
   type SavedAccount,
 } from "./accounts";
-import { createProvider, describeProvider, loadProviderSettings, saveProviderSettings } from "./provider";
+import { createProvider, describeProvider } from "./provider";
+import { useProviderSettings } from "./useProvider";
 import { ImportDialog, SettingsDialog, WalletDialog } from "./dialogs";
 import { AmountForm, GrantCard, GrantForm, writeGrant } from "./panels";
 import { slowWalletText, useSlowWallet, useTx, type TxState } from "./useTx";
@@ -31,7 +32,7 @@ const LAST = "writ.lastAccount";
 type Load = { status: "loading" | "ok" | "error"; forId?: string; view?: AccountView; error?: string };
 
 export default function AppShell() {
-  const [settings, setSettings] = useState(loadProviderSettings);
+  const [settings, setSettings] = useProviderSettings();
   const provider = useMemo(() => createProvider(settings), [settings]);
   const [wallet, setWallet] = useState<ConnectedWallet | null>(null);
   const [accounts, setAccounts] = useState(loadAccounts);
@@ -390,7 +391,6 @@ export default function AppShell() {
           value={settings}
           onClose={() => setDialog("")}
           onSave={(s) => {
-            saveProviderSettings(s);
             setSettings(s);
             setDialog("");
           }}

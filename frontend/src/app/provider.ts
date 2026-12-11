@@ -4,20 +4,38 @@
 import { BlockfrostProvider, KoiosProvider } from "@meshsdk/core";
 
 export type ProviderSettings =
+  | { kind: "hosted" }
   | { kind: "koios"; token?: string }
   | { kind: "demeter"; apiKey: string }
   | { kind: "blockfrost"; projectId: string };
 
 const STORE = "writ.provider";
 
-export function loadProviderSettings(): ProviderSettings {
+/** The person's saved choice, or null when they haven't picked one. */
+export function savedProviderSettings(): ProviderSettings | null {
   try {
     const raw = localStorage.getItem(STORE);
     if (raw) return JSON.parse(raw) as ProviderSettings;
   } catch {
-    // Storage blocked or corrupt: fall back to public Koios.
+    // Storage blocked or corrupt.
   }
-  return { kind: "koios" };
+  return null;
+}
+
+export function loadProviderSettings(): ProviderSettings {
+  return savedProviderSettings() ?? { kind: "koios" };
+}
+
+/** Does this site have its own Demeter port behind /chain? */
+export async function hostedChainAvailable(): Promise<boolean> {
+  try {
+    const res = await fetch("/chain/health", { headers: { accept: "application/json" } });
+    if (!res.ok || !(res.headers.get("content-type") ?? "").includes("json")) return false;
+    // Blockfrost's health route answers {"is_healthy": true}.
+    return (await res.json())?.is_healthy === true;
+  } catch {
+    return false;
+  }
 }
 
 export function saveProviderSettings(s: ProviderSettings) {
@@ -30,10 +48,12 @@ export function saveProviderSettings(s: ProviderSettings) {
 
 export function describeProvider(s: ProviderSettings): string {
   switch (s.kind) {
+    case "hosted":
+      return "Demeter";
     case "koios":
       return s.token ? "Koios with your token" : "Public Koios";
     case "demeter":
-      return "Demeter";
+      return "Your Demeter key";
     case "blockfrost":
       return "Blockfrost";
   }
@@ -43,9 +63,15 @@ export type ChainProvider = BlockfrostProvider | KoiosProvider;
 
 export function createProvider(s: ProviderSettings): ChainProvider {
   switch (s.kind) {
-    case "demeter":
-      // Demeter's Blockfrost-compatible endpoint, key in the host name.
-      return new BlockfrostProvider(`https://${s.apiKey.trim()}.cardano-preprod.blockfrost-m1.dmtr.host/api/v0`);
+    case "hosted":
+      // This site's own Demeter port, through api/chain.ts (key stays on the server).
+      return new BlockfrostProvider(`${window.location.origin}/chain`);
+    case "demeter": {
+      // Demeter's Blockfrost-compatible port: the endpoint URL from the Console,
+      // or just its key (the key goes in the host name).
+      const v = s.apiKey.trim().replace(/\/+$/, "");
+      return new BlockfrostProvider(/^https?:\/\//.test(v) ? v : `https://${v}.cardano-preprod.blockfrost-m1.dmtr.host`);
+    }
     case "blockfrost":
       return new BlockfrostProvider(s.projectId.trim());
     case "koios": {

@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Modal } from "./Modal";
-import { describeProvider, type ProviderSettings } from "./provider";
+import { describeProvider, hostedChainAvailable, type ProviderSettings } from "./provider";
 import { connectWallet, installedWallets, type ConnectedWallet } from "./wallet";
 import { deploymentFromJson, type SavedAccount, accountId } from "./accounts";
 import { explain } from "./useTx";
@@ -21,12 +21,17 @@ export function SettingsDialog({
   const [blockfrost, setBlockfrost] = useState(value.kind === "blockfrost" ? value.projectId : "");
   const [koios, setKoios] = useState(value.kind === "koios" ? value.token ?? "" : "");
   const [error, setError] = useState("");
+  const [hosted, setHosted] = useState<boolean | null>(null);
+  useEffect(() => {
+    hostedChainAvailable().then(setHosted);
+  }, []);
 
   const save = () => {
-    if (kind === "demeter" && !demeter.trim()) return setError("Paste your Demeter API key.");
+    if (kind === "demeter" && !demeter.trim()) return setError("Paste your Demeter endpoint URL or key.");
     if (kind === "blockfrost" && !/^preprod[A-Za-z0-9]+$/.test(blockfrost.trim())) {
       return setError("A preprod Blockfrost project ID starts with “preprod”.");
     }
+    if (kind === "hosted") return onSave({ kind: "hosted" });
     onSave(
       kind === "demeter"
         ? { kind, apiKey: demeter.trim() }
@@ -44,6 +49,21 @@ export function SettingsDialog({
       </p>
       <fieldset className="choices">
         <legend className="sr-only">Provider</legend>
+        {hosted !== false && (
+          <label className={kind === "hosted" ? "is-on" : ""}>
+            <input
+              type="radio"
+              name="p"
+              checked={kind === "hosted"}
+              disabled={hosted === null}
+              onChange={() => setKind("hosted")}
+            />
+            <span>
+              <strong>Demeter, run by this site</strong>
+              <span>{hosted === null ? "Checking…" : "The default here. No key needed."}</span>
+            </span>
+          </label>
+        )}
         <label className={kind === "koios" ? "is-on" : ""}>
           <input type="radio" name="p" checked={kind === "koios"} onChange={() => setKind("koios")} />
           <span>
@@ -64,13 +84,13 @@ export function SettingsDialog({
           <input type="radio" name="p" checked={kind === "demeter"} onChange={() => setKind("demeter")} />
           <span>
             <strong>Demeter</strong>
-            <span>The API key from your Demeter preprod Blockfrost port.</span>
+            <span>Your own preprod Blockfrost port: its endpoint URL or key from the Demeter Console.</span>
           </span>
         </label>
         {kind === "demeter" && (
           <input
             className="field"
-            placeholder="Demeter API key"
+            placeholder="Endpoint URL or API key"
             value={demeter}
             onChange={(e) => setDemeter(e.target.value)}
             autoComplete="off"

@@ -152,10 +152,14 @@ created with the merchant's grant in it and funded in the same transaction.
 With a `return` URL the customer is sent back with the account's details in
 `writ_account`, which the merchant opens in the app to pull.
 
-Settings (top right) picks the chain provider: public Koios by default, or
-your own Koios token, Demeter API key or Blockfrost project ID. Keys are saved
-in your browser only. `frontend/.env.example` lists the optional build
-settings.
+Settings (top right) picks the chain provider. The hosted site runs on its
+own [Demeter](https://demeter.run) port by default: `frontend/api/chain.ts`
+forwards the app's Blockfrost-style requests to it (only the routes the app
+uses), with the key kept in Vercel's environment, never in the browser or the
+repo. Without a port the app uses public Koios. Anyone can switch to their own
+Koios token, Demeter port or Blockfrost project ID; those keys are saved in
+their browser only. `frontend/.env.example` lists the settings, including
+`DEMETER_BLOCKFROST_URL` for running locally on your own port.
 
 Koios doesn't send CORS headers to browsers, so the site calls its own
 `/koios` path and the server forwards it: Vite does this locally, and

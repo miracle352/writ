@@ -13,7 +13,8 @@ import { txUrl } from "../lib/deployment";
 import { Seal } from "../components/Seal";
 import { accountId, deploymentToJson, loadAccounts, saveAccount, type SavedAccount } from "./accounts";
 import { ACCOUNT_RESERVE, createAccountFlow } from "./flows";
-import { createProvider, describeProvider, loadProviderSettings, saveProviderSettings } from "./provider";
+import { createProvider, describeProvider } from "./provider";
+import { useProviderSettings } from "./useProvider";
 import { SettingsDialog, WalletDialog } from "./dialogs";
 import { writeGrant } from "./panels";
 import { slowWalletText, useSlowWallet, useTx, type TxState } from "./useTx";
@@ -97,7 +98,7 @@ function BadLink({ message }: { message: string }) {
 /* ---------------------------------------------------------------- Checkout */
 
 function Checkout({ req }: { req: Request }) {
-  const [settings, setSettings] = useState(loadProviderSettings);
+  const [settings, setSettings] = useProviderSettings();
   const provider = useMemo(() => createProvider(settings), [settings]);
   const [wallet, setWallet] = useState<ConnectedWallet | null>(null);
   const [dialog, setDialog] = useState<"" | "wallet" | "settings">("");
@@ -320,7 +321,6 @@ function Checkout({ req }: { req: Request }) {
           value={settings}
           onClose={() => setDialog("")}
           onSave={(s) => {
-            saveProviderSettings(s);
             setSettings(s);
             setDialog("");
           }}
