@@ -768,10 +768,7 @@ a.chip:hover {
   font-size: var(--step--1);
 }
 .txs-more {
-  display: inline-block;
-  margin-top: 16px;
-  font-size: var(--step--1);
-  text-underline-offset: 3px;
+  margin-top: 18px;
 }
 
 /* Uses */
@@ -866,13 +863,10 @@ a.chip:hover {
 .dev-links {
   list-style: none;
   padding: 0;
-  margin: 24px 0 0;
+  margin: 28px 0 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 10px 24px;
-}
-.dev-links a {
-  text-underline-offset: 3px;
+  gap: 10px;
 }
 
 /* Footer */
@@ -899,15 +893,6 @@ a.chip:hover {
   gap: 8px 24px;
   margin: 0;
   padding: 0;
-}
-.footer-inner a {
-  color: var(--ink);
-  text-decoration: none;
-  font-weight: 600;
-}
-.footer-inner a:hover {
-  text-decoration: underline;
-  text-underline-offset: 4px;
 }
 .footer-mark {
   width: calc(100% - 2 * var(--side));
@@ -1122,22 +1107,137 @@ a.chip:hover {
   font-size: 1.2rem;
   text-decoration: none;
 }
-.account-pick select {
+.account-menu {
+  position: relative;
+}
+.account-trigger {
   font: inherit;
   font-family: var(--serif);
-  font-size: 1.05rem;
   font-style: italic;
+  font-size: 1.08rem;
   color: var(--paper-2);
-  background: transparent;
-  border: 0;
-  border-bottom: 1px solid rgba(244, 245, 242, 0.35);
-  padding: 4px 22px 4px 2px;
+  background: rgba(244, 245, 242, 0.06);
+  border: 1px solid rgba(244, 245, 242, 0.22);
+  border-radius: 999px;
+  padding: 6px 14px 6px 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
   cursor: pointer;
-  max-width: 44vw;
+  max-width: 46vw;
+  transition: border-color 0.15s, background-color 0.15s;
 }
-.account-pick option {
+.account-trigger:hover,
+.account-trigger[aria-expanded="true"] {
+  border-color: var(--paper-2);
+  background: rgba(244, 245, 242, 0.1);
+}
+.account-trigger-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chev {
+  width: 11px;
+  height: 8px;
+  flex: none;
+  transition: transform 0.15s;
+}
+.account-trigger[aria-expanded="true"] .chev {
+  transform: rotate(180deg);
+}
+.account-pop {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 0;
+  z-index: 40;
+  width: min(340px, calc(100vw - 32px));
+  background: var(--paper-2);
   color: var(--ink);
-  font-style: normal;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  padding: 8px;
+  box-shadow: 0 24px 50px -16px rgba(5, 10, 20, 0.55);
+  animation: pop-in 0.14s ease-out;
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+.account-pop-label {
+  margin: 6px 10px 6px;
+  font-size: 0.72rem;
+  color: var(--ink-3);
+}
+.account-item,
+.account-action {
+  font: inherit;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+  color: var(--ink);
+}
+.account-item {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: auto auto;
+  column-gap: 12px;
+  padding: 9px 10px;
+}
+.account-item-name {
+  font-family: var(--serif);
+  font-size: 1.05rem;
+}
+.account-item-note {
+  grid-row: 2;
+  font-size: 0.75rem;
+  color: var(--ink-3);
+}
+.tick {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  align-self: center;
+  width: 14px;
+  height: 10px;
+  color: var(--seal);
+}
+.account-item[aria-checked="true"] {
+  background: rgba(15, 26, 46, 0.06);
+}
+.account-item:hover,
+.account-action:hover,
+.account-item:focus-visible,
+.account-action:focus-visible {
+  background: rgba(15, 26, 46, 0.09);
+  outline: none;
+}
+.account-pop-rule {
+  height: 1px;
+  background: var(--rule);
+  margin: 6px 4px;
+}
+.account-action {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.plus {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid var(--ink);
+  display: grid;
+  place-items: center;
+  font-size: 0.85rem;
+  line-height: 1;
 }
 .app-bar-right {
   margin-left: auto;
@@ -1720,6 +1820,17 @@ textarea.field {
 }
 .modal p {
   margin: 0;
+}
+.modal p a {
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: var(--rule);
+  text-underline-offset: 3px;
+}
+.modal p a:hover {
+  text-decoration-color: var(--ink);
 }
 .modal-actions {
   display: flex;

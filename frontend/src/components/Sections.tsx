@@ -196,7 +196,7 @@ export function Live({ load, onRefresh }: { load: AccountLoad; onRefresh: () => 
               ))}
               {!d && <li className="is-muted">{load.status === "error" ? "Nothing to show yet." : "Loading…"}</li>}
             </ul>
-            <a className="txs-more" href={addressUrl(DEPLOYMENT.walletAddress)} target="_blank" rel="noreferrer">
+            <a className="chip on-dark txs-more" href={addressUrl(DEPLOYMENT.walletAddress)} target="_blank" rel="noreferrer">
               Open the wallet on Cardanoscan
             </a>
           </div>
@@ -319,17 +319,17 @@ export function Developers() {
             </dl>
             <ul className="dev-links">
               <li>
-                <a href={`${REPO_URL}/blob/main/spec/writ.md`} target="_blank" rel="noreferrer">
+                <a className="chip on-dark" href={`${REPO_URL}/blob/main/spec/writ.md`} target="_blank" rel="noreferrer">
                   Read the spec
                 </a>
               </li>
               <li>
-                <a href={REPO_URL} target="_blank" rel="noreferrer">
+                <a className="chip on-dark" href={REPO_URL} target="_blank" rel="noreferrer">
                   Browse the code
                 </a>
               </li>
               <li>
-                <a href={`${REPO_URL}/blob/main/docs/findings.md`} target="_blank" rel="noreferrer">
+                <a className="chip on-dark" href={`${REPO_URL}/blob/main/docs/findings.md`} target="_blank" rel="noreferrer">
                   What we found in the libraries
                 </a>
               </li>

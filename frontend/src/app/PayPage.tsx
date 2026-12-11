@@ -76,7 +76,9 @@ export default function PayPage() {
         <a className="app-mark" href="/">
           Writ
         </a>
-        <a href="/app">Open the app</a>
+        <a className="chip on-dark" href="/app">
+          Open the app
+        </a>
       </header>
       {req === null ? <LinkBuilder /> : "error" in req ? <BadLink message={req.error} /> : <Checkout req={req} />}
     </div>

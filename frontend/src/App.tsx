@@ -105,20 +105,20 @@ export default function App() {
           </p>
           <ul>
             <li>
-              <a href="/app">Open the app</a>
+              <a className="chip" href="/app">Open the app</a>
             </li>
             <li>
-              <a href={REPO_URL} target="_blank" rel="noreferrer">
+              <a className="chip" href={REPO_URL} target="_blank" rel="noreferrer">
                 GitHub
               </a>
             </li>
             <li>
-              <a href={`${REPO_URL}/blob/main/spec/writ.md`} target="_blank" rel="noreferrer">
+              <a className="chip" href={`${REPO_URL}/blob/main/spec/writ.md`} target="_blank" rel="noreferrer">
                 Spec
               </a>
             </li>
             <li>
-              <a href="https://www.pexels.com/video/elegant-fountain-pen-writing-close-up-32023790/" target="_blank" rel="noreferrer">
+              <a className="chip" href="https://www.pexels.com/video/elegant-fountain-pen-writing-close-up-32023790/" target="_blank" rel="noreferrer">
                 Video by ed br on Pexels
               </a>
             </li>

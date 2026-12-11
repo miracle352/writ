@@ -22,6 +22,7 @@ import { AmountForm, GrantCard, GrantForm, writeGrant } from "./panels";
 import { useTx, type TxState } from "./useTx";
 import type { ConnectedWallet } from "./wallet";
 import { Modal } from "./Modal";
+import { AccountMenu } from "./AccountMenu";
 import { createAccountFlow } from "./flows";
 
 const lovelace = (v: bigint): Asset[] => [{ unit: "lovelace", quantity: v.toString() }];
@@ -136,26 +137,13 @@ export default function AppShell() {
         <a className="app-mark" href="/">
           Writ
         </a>
-        <label className="account-pick">
-          <span className="sr-only">Account</span>
-          <select
-            value={saved.id}
-            onChange={(e) => {
-              const v = e.target.value;
-              if (v === "__new") setDialog("create");
-              else if (v === "__import") setDialog("import");
-              else setSelected(v);
-            }}
-          >
-            {accounts.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.name}
-              </option>
-            ))}
-            <option value="__new">Create a new account…</option>
-            <option value="__import">Open an account…</option>
-          </select>
-        </label>
+        <AccountMenu
+          accounts={accounts}
+          current={saved}
+          onPick={setSelected}
+          onCreate={() => setDialog("create")}
+          onOpen={() => setDialog("import")}
+        />
         <div className="app-bar-right">
           <button className="bar-button" onClick={() => setDialog("settings")}>
             {describeProvider(settings)}
