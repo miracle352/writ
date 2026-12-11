@@ -406,6 +406,12 @@ const maxBig = (a: bigint, b: bigint) => (a > b ? a : b);
 /** ADA locked in an account's Settings UTxO (refundable on close). */
 export const SETTINGS_LOVELACE = 5_000_000n;
 
+/** contracts-library labels the wallet output of its parts "wallet". */
+const WALLET_OUTPUT_LABEL = "wallet";
+
+/** A new wallet whose datum already holds a grant needs ~2 ADA; leave room. */
+export const STARTING_LOVELACE_WITH_GRANTS = 3_000_000n;
+
 /** Validity window used for grant spends. Must fit inside one grant period. */
 export const PULL_TTL_MS = 10 * 60_000;
 
@@ -414,7 +420,16 @@ export const PULL_TTL_MS = 10 * 60_000;
  * as the only signer. Returns the partial deployment to pass to `mintAccount`.
  */
 export async function launchAccountSettings(
-  input: WritInput & { applyDelay: number; feeAddress: string; actionFee: bigint },
+  input: WritInput & {
+    applyDelay: number;
+    feeAddress: string;
+    actionFee: bigint;
+    /**
+     * Keys to list as signers from the start, next to the owner: the keys of
+     * grants `mintAccount` will create, so they work without a propose/apply.
+     */
+    grantKeys?: string[];
+  },
 ): Promise<{ built: BuiltTx; partial: Omit<WritDeployment, "walletSeed"> }> {
   const builder = new TxBuilder({ network: input.network, provider: input.provider as never });
   const { utxos, changeAddress } = await builder.readPayer(input.wallet);
@@ -433,7 +448,11 @@ export async function launchAccountSettings(
   const parts = launchParts({
     script: settings,
     seedUtxo: toMeshUtxo(seed),
-    datum: { current: walletConfigToData({ members: [owner], threshold: 1 }), next: null, nextApply: null },
+    datum: {
+      current: walletConfigToData({ members: [...new Set([owner, ...(input.grantKeys ?? [])])], threshold: 1 }),
+      next: null,
+      nextApply: null,
+    },
     applyAuth: keyCred(owner),
     networkId,
     // The library's default (1.5 ADA) is too little once a proposal stores a
@@ -449,7 +468,22 @@ export async function launchAccountSettings(
  * (owner only, no grants) and register Writ's stake credential.
  */
 export async function mintAccount(
-  input: WritInput & { partial: Omit<WritDeployment, "walletSeed"> },
+  input: WritInput & {
+    partial: Omit<WritDeployment, "walletSeed">;
+    /**
+     * Grants the account starts with. Writ checks the whole initial state when
+     * it is registered in this transaction. Their keys must already be signers
+     * (`grantKeys` in `launchAccountSettings`) to be usable.
+     */
+    grants?: Array<{ key: string; terms: GrantTerms }>;
+    /**
+     * Lovelace the new wallet starts with. contracts-library always mints the
+     * wallet with 1.5 ADA, which is below the ledger's minimum once the datum
+     * holds a grant; this replaces that output (same address, NFT and datum)
+     * with one holding this much. Defaults to 3 ADA when `grants` are given.
+     */
+    lovelace?: bigint;
+  },
 ): Promise<{ built: BuiltTx; deployment: WritDeployment }> {
   const builder = new TxBuilder({ network: input.network, provider: input.provider as never });
   const { utxos } = await builder.readPayer(input.wallet);
@@ -463,17 +497,43 @@ export async function mintAccount(
   };
   const networkId = networkConfig(input.network).networkId === 1 ? 1 : 0;
   const s = accountScripts(deployment, networkId);
-  const state: WritState = { owners: [deployment.owner], frozen: false, grants: [] };
+  const state: WritState = {
+    owners: [deployment.owner],
+    frozen: false,
+    grants: (input.grants ?? []).map(({ key, terms }) => ({
+      key,
+      grant: { ...terms, periodEnd: 0, spent: terms.limits.map(() => 0n) },
+    })),
+  };
+  const datum = { spenders: [{ scriptHash: s.writHash, data: stateToData(state) }], depositors: [] };
   const parts = walletMintParts({
     script: s.wallet,
     walletTokenName: WALLET_TOKEN_NAME,
     seedUtxo: toMeshUtxo(seed),
-    datum: { spenders: [{ scriptHash: s.writHash, data: stateToData(state) }], depositors: [] },
+    datum,
     admin: keyCred(deployment.owner),
     registerScripts: [s.writ],
     networkId,
   });
-  return { built: await builder.build(parts, { payer: input.wallet }), deployment };
+  const startWith = input.lovelace ?? (input.grants?.length ? STARTING_LOVELACE_WITH_GRANTS : undefined);
+  const finalParts =
+    startWith === undefined
+      ? parts
+      : parts.map((part) =>
+          (part as { kind?: string; label?: string }).kind === "output" &&
+          (part as { label?: string }).label === WALLET_OUTPUT_LABEL
+            ? output({
+                label: WALLET_OUTPUT_LABEL,
+                address: s.walletAddress,
+                value: [
+                  { unit: "lovelace", quantity: startWith.toString() },
+                  { unit: s.walletUnit, quantity: "1" },
+                ],
+                datum: { type: "inline", data: walletDatumToData(datum) },
+              })
+            : part,
+        );
+  return { built: await builder.build(finalParts as PartEntry[], { payer: input.wallet }), deployment };
 }
 
 /** A created account: read it and build its transactions. */

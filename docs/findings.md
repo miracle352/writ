@@ -29,3 +29,31 @@ v0.2.0 (Aiken package v0.1.0). Each has a reproduction and what we did about it.
   the header for `KOIOS_URL`.
 - **Suggested fix:** only send `Authorization` when a token is given, and let
   fetch errors surface instead of returning an empty list.
+
+## 3. `walletMintParts` always mints the wallet with 1.5 ADA
+
+- **Where:** `@contracts-library/meshjs` 0.2.0, `smart_wallet/smart_wallet.js`,
+  `walletMintParts` (`DEFAULT_MIN_UTXO_LOVELACE`).
+- **What:** the wallet output's lovelace is fixed at 1.5 ADA, with no option.
+  A wallet whose initial datum holds more than an empty spender state (here,
+  Writ state with one grant) needs about 2 ADA, so the mint can't be built:
+  `output "wallet": the output holds 1500000 lovelace, less than the 2017080 it needs`.
+  Found on preprod while building the checkout page.
+- **Impact:** a Smart Wallet can't be created with a non-trivial initial
+  spender state, and can't be funded in the same transaction that creates it.
+- **Workaround in Writ:** `mintAccount` takes a `lovelace` option and replaces
+  the `wallet` output (same label, address, NFT and datum) with one holding
+  that much; it defaults to 3 ADA when the account starts with grants. This
+  also lets the checkout create and fund an account in one transaction.
+- **Suggested fix:** a `lovelace` (or `value`) option on `WalletMintParams`,
+  defaulting to `max(1.5 ADA, min-UTxO of the output)`.
+
+## 4. Koios sends no CORS headers to browsers
+
+- **Where:** `*.koios.rest` (preprod, preview and mainnet), December 2026.
+- **What:** the preflight answer allows any origin, but the real responses
+  carry no `Access-Control-Allow-Origin`, so a web page can't read them. The
+  same calls work from Node.
+- **Impact:** a static dApp can't use Koios directly from the browser.
+- **Workaround in Writ:** the site calls its own `/koios` path, forwarded by
+  Vite locally and by `frontend/vercel.json` when deployed.

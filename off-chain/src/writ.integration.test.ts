@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { appendFileSync, existsSync } from "node:fs";
 
 import { config as loadDotenv } from "dotenv";
 import { type BuiltTx, MeshWallet, YaciProvider } from "@meshsdk/core";
@@ -34,7 +34,12 @@ const adminUrl = (process.env.YACI_ADMIN_URL ?? "http://localhost:10000").trim()
 const canRun = indexerUrl !== "" && hasBundledBlueprint();
 
 const t0 = Date.now();
-const step = (msg: string) => process.stderr.write(`[writ e2e +${Math.round((Date.now() - t0) / 1000)}s] ${msg}\n`);
+const step = (msg: string) => {
+  const line = `[writ e2e +${Math.round((Date.now() - t0) / 1000)}s] ${msg}\n`;
+  process.stderr.write(line);
+  // Vitest holds stderr until the test ends; set WRIT_E2E_LOG to follow live.
+  if (process.env.WRIT_E2E_LOG) appendFileSync(process.env.WRIT_E2E_LOG, line);
+};
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -67,7 +72,19 @@ async function newWallet(provider: YaciProvider, ada: string[]): Promise<MeshWal
   const wallet = new MeshWallet({ networkId: 0, fetcher: provider, submitter: provider, key: { type: "mnemonic", words } });
   await wallet.init();
   const address = await wallet.getChangeAddress();
-  for (const a of ada) await provider.addressTopup(address, a);
+  for (const a of ada) {
+    // The devnet faucet sometimes answers "Topup failed" while its last
+    // payment is still settling; try again after a short pause.
+    for (let tries = 1; ; tries++) {
+      try {
+        await provider.addressTopup(address, a);
+        break;
+      } catch (e) {
+        if (tries >= 5) throw e;
+        await wait(2000 * tries);
+      }
+    }
+  }
   await poll(() => provider.fetchAddressUTxOs(address), (u) => u.length >= ada.length);
   return wallet;
 }
@@ -163,5 +180,43 @@ const DAY = 86_400_000;
     const final = await account.view();
     const left = BigInt(final.balance.find((a) => a.unit === "lovelace")!.quantity);
     expect(left).toBeLessThan(65n * ADA);
+
+    step('8. Checkout: an account that starts with a grant');
+    // One flow for a new customer: the merchant is a signer from the start and
+    // the grant is in the initial state, so there's no propose/apply wait.
+    const terms = {
+      recipients: [merchantAddress],
+      limits: [{ ...LOVELACE, amount: 6n * ADA }],
+      period: DAY,
+      validUntil: Date.now() + 30 * DAY,
+    };
+    const launched2 = await launchAccountSettings({
+      ...base,
+      applyDelay: 0,
+      feeAddress,
+      actionFee: 1_000_000n,
+      grantKeys: [merchantKey],
+    });
+    await submit(provider, launched2.built);
+    const minted2 = await mintAccount({ ...base, partial: launched2.partial, grants: [{ key: merchantKey, terms }] });
+    await submit(provider, minted2.built);
+    const checkout = new WritAccount({ ...base, deployment: minted2.deployment });
+    await submit(provider, await checkout.deposit(lovelace(20n * ADA)));
+    const started = await checkout.view();
+    expect(started.members).toContain(merchantKey);
+    expect(started.state.grants.map((g) => g.key)).toEqual([merchantKey]);
+    await submit(provider, await checkout.as(merchant).pull(merchantKey, merchantAddress, lovelace(5n * ADA)));
+    expect((await checkout.view()).state.grants[0].grant.spent).toEqual([5n * ADA]);
+
+    step('9. ...but never with an owner as a grantee');
+    // Registration checks the initial state like any other: an owner key can't
+    // also hold a grant, so this account can't be created.
+    const launched3 = await launchAccountSettings({ ...base, applyDelay: 0, feeAddress, actionFee: 1_000_000n });
+    await submit(provider, launched3.built);
+    await expect(
+      mintAccount({ ...base, partial: launched3.partial, grants: [{ key: launched3.partial.owner, terms }] }).then((m) =>
+        submit(provider, m.built),
+      ),
+    ).rejects.toThrow();
   });
 });

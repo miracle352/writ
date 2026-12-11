@@ -167,7 +167,7 @@ Nothing else is restricted: the owner may spend freely and rewrite the state
 
 | Transaction       | Signed by     | What happens |
 |-------------------|---------------|--------------|
-| Create account    | owner + admin | Launch Settings (members = owner, threshold 1), mint the Smart Wallet NFT, register and install Writ with its initial state. |
+| Create account    | owner + admin | Launch Settings (members = owner, plus the keys of any starting grants; threshold 1), mint the Smart Wallet NFT, register and install Writ with its initial state. The initial state may already hold grants (e.g. a checkout that creates an account and a subscription together); Writ's registration check applies the well-formed-state rules to it. |
 | Propose key       | owner         | Settings `Propose`: members += new key. |
 | Activate grant    | owner         | After the Settings delay: Settings `Apply`, then a zero-outflow `Spend` (`AsOwner`) that writes the grant into Writ's state. |
 | Pull / pay        | grant holder  | `Spend` (`AsGrant`): pays allowed recipients within the limits, plus the fee output. |
