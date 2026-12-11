@@ -175,11 +175,11 @@ a {
   grid-template-columns: minmax(0, 1fr) minmax(0, 470px);
   align-items: center;
   gap: clamp(32px, 6vw, 96px);
-  padding-block: clamp(24px, 4vh, 56px) clamp(110px, 21vw, 330px);
+  padding-block: clamp(16px, 3svh, 48px) clamp(20px, 4svh, 48px);
 }
 
 .hero-copy h1 {
-  font-size: clamp(2.6rem, 1.6rem + 4.2vw, 5rem);
+  font-size: clamp(2.4rem, min(1.6rem + 4.2vw, 8.6svh), 5rem);
   line-height: 0.98;
   font-weight: 700;
   font-stretch: 88%;
@@ -190,7 +190,7 @@ a {
 }
 .hero-copy p {
   max-width: 44ch;
-  margin: 0 0 32px;
+  margin: 0 0 clamp(18px, 3.4svh, 32px);
   color: rgba(244, 245, 242, 0.82);
   font-size: var(--step-1);
   line-height: 1.5;
@@ -238,15 +238,14 @@ a {
   white-space: nowrap;
 }
 .wordmark {
-  position: absolute;
+  position: relative;
   z-index: 1;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  font-size: clamp(5rem, 25.5vw, 30rem);
+  flex: none;
+  /* Sized by width and height, so it always fits under the hero content. */
+  font-size: min(25.5vw, 30svh, 30rem);
   color: var(--paper-2);
   opacity: 0.94;
-  padding-bottom: clamp(10px, 1.6vw, 24px);
+  padding-bottom: min(1.6vw, 2.4svh, 24px);
 }
 
 /* ------------------------------------------------------------- Writ doc */
@@ -284,8 +283,8 @@ a {
 
 .writ-body {
   font-family: var(--serif);
-  font-size: clamp(1.2rem, 1rem + 0.7vw, 1.5rem);
-  line-height: 1.75;
+  font-size: clamp(1.05rem, min(1rem + 0.7vw, 2.9svh), 1.5rem);
+  line-height: 1.7;
   margin: 0 0 20px;
 }
 
