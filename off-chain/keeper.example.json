@@ -1,0 +1,4 @@
+[
+  { "account": "writ-account.json" },
+  { "account": "keeper-demo.json", "ada": 2 }
+]

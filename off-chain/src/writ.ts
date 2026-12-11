@@ -339,6 +339,27 @@ export function remaining(grant: Grant, now: number): Allowance[] {
   return grant.limits.map((l, i) => ({ ...l, amount: l.amount - (same ? grant.spent[i]! : 0n) }));
 }
 
+/**
+ * What a subscription keeper should pull now: nothing if the grant has
+ * expired or was already charged this period, else `plan` (default: the full
+ * limit of every asset), capped at what is left.
+ */
+export function duePull(grant: Grant, now: number, plan?: Allowance[]): Asset[] {
+  if (now >= grant.validUntil) return [];
+  const charged =
+    periodEnd(now, grant.period) === grant.periodEnd && grant.spent.some((x) => x > 0n);
+  if (charged) return [];
+  const left = remaining(grant, now);
+  const want = plan ?? grant.limits;
+  return want
+    .map((w) => {
+      const l = left.find((x) => unitOf(x) === unitOf(w));
+      const amount = l ? (w.amount < l.amount ? w.amount : l.amount) : 0n;
+      return { unit: unitOf(w), quantity: amount.toString() };
+    })
+    .filter((a) => BigInt(a.quantity) > 0n);
+}
+
 // ---------------------------------------------------------------------------
 // Chain helpers
 // ---------------------------------------------------------------------------

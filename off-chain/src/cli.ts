@@ -17,7 +17,8 @@ import {
   waitForTx,
   waitUntil,
 } from "./node.js";
-import { keyHashOf, launchAccountSettings, LOVELACE, mintAccount, remaining, WritAccount } from "./writ.js";
+import { duePull, keyHashOf, launchAccountSettings, LOVELACE, mintAccount, remaining, WritAccount, type WritDeployment } from "./writ.js";
+import { existsSync, readFileSync } from "node:fs";
 
 const ADA = 1_000_000n;
 const DAY = 86_400_000;
@@ -170,6 +171,42 @@ const commands: Record<string, (args: string[]) => Promise<void>> = {
     await send(provider, "reclaim-refs", built);
   },
 
+  /**
+   * keeper [seconds] [file]: as a grant holder, pull every grant when its
+   * period starts, like a subscription. 0 seconds = one pass (for cron).
+   * file: writ-account.json, or a JSON list of
+   * { "account": <deployment or path>, "to"?: address, "ada"?: number }.
+   */
+  async keeper([seconds = "60", file = ACCOUNT_FILE]) {
+    const s = await setup();
+    const key = keyHashOf(await s.wallet.getChangeAddress());
+    const jobs = keeperJobs(file);
+    if (jobs.length === 0) die(`No accounts in ${file}.`);
+    console.log(`keeper for key ${key}: ${jobs.length} account(s), ${Number(seconds) > 0 ? `every ${seconds}s` : "one pass"}`);
+    for (;;) {
+      const now = await chainTime(s.provider);
+      for (const job of jobs) {
+        const a = new WritAccount({ provider: s.provider, network: s.network, wallet: s.wallet, deployment: job.deployment });
+        const tag = a.scripts.walletAddress.slice(0, 20) + "…";
+        try {
+          const v = await a.view();
+          const g = v.state.grants.find((x) => x.key === key);
+          if (!g) { console.log(`${tag} no grant for this key`); continue; }
+          if (v.state.frozen) { console.log(`${tag} frozen, skipping`); continue; }
+          const plan = job.ada === undefined ? undefined : [{ ...LOVELACE, amount: BigInt(Math.round(job.ada * 1e6)) }];
+          const due = duePull(g.grant, now, plan);
+          if (due.length === 0) { console.log(`${tag} nothing due until ${new Date(Math.max(g.grant.periodEnd, now)).toISOString()}`); continue; }
+          const to = job.to ?? g.grant.recipients[0]!;
+          await send(s.provider, `${tag} pull ${due.map((d) => (d.unit === "lovelace" ? fmtAda(BigInt(d.quantity)) : `${d.quantity} ${d.unit.slice(0, 8)}…`)).join(" + ")}`, await a.pull(key, to, due));
+        } catch (e) {
+          console.log(`${tag} failed: ${e instanceof Error ? e.message : String(e)}`);
+        }
+      }
+      if (Number(seconds) <= 0) return;
+      await new Promise((r) => setTimeout(r, Number(seconds) * 1000));
+    }
+  },
+
   /** pay <address> <ada>: owner pays out. */
   async pay([to, amount]) {
     if (!to || !amount) die("usage: pay <address> <ada>");
@@ -177,6 +214,19 @@ const commands: Record<string, (args: string[]) => Promise<void>> = {
     await send(provider, "pay", await a.ownerPay(to, ada(amount)));
   },
 };
+
+type KeeperJob = { deployment: WritDeployment; to?: string; ada?: number };
+
+function keeperJobs(file: string): KeeperJob[] {
+  if (!existsSync(file)) die(`No ${file}.`);
+  const raw = JSON.parse(readFileSync(file, "utf-8"));
+  const toDeployment = (d: unknown): WritDeployment => {
+    const obj = typeof d === "string" ? JSON.parse(readFileSync(d, "utf-8")) : (d as Record<string, unknown>);
+    return { ...(obj as WritDeployment), actionFee: BigInt(obj.actionFee as string) };
+  };
+  if (!Array.isArray(raw)) return [{ deployment: toDeployment(raw) }];
+  return raw.map((j: { account: unknown; to?: string; ada?: number }) => ({ deployment: toDeployment(j.account), to: j.to, ada: j.ada }));
+}
 
 const [cmd = "status", ...args] = process.argv.slice(2);
 const run = commands[cmd];

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { chargeGrant, type Grant, LOVELACE, netOutflow, periodEnd, remaining } from "./writ.js";
+import { chargeGrant, duePull, type Grant, LOVELACE, netOutflow, periodEnd, remaining } from "./writ.js";
 
 // Unit tests for the SDK's mirror of the on-chain budget rules
 // (on-chain/lib/writ/logic.ak). The SDK refuses to build a pull the
@@ -70,5 +70,30 @@ describe("remaining", () => {
     const g = chargeGrant(grant(), ada(8_000_000n), day10);
     expect(remaining(g, day10).map((a) => a.amount)).toEqual([12_000_000n, 50n]);
     expect(remaining(g, day10 + DAY).map((a) => a.amount)).toEqual([20_000_000n, 50n]);
+  });
+});
+
+describe("duePull (keeper)", () => {
+  it("pulls the full limit when nothing was charged this period", () => {
+    expect(duePull(grant(), day10)).toEqual([
+      { unit: "lovelace", quantity: "20000000" },
+      { unit: USDM.policy + USDM.name, quantity: "50" },
+    ]);
+  });
+  it("pulls the plan amount, capped at the limit", () => {
+    expect(duePull(grant(), day10, [{ ...LOVELACE, amount: 5_000_000n }])).toEqual([
+      { unit: "lovelace", quantity: "5000000" },
+    ]);
+    expect(duePull(grant(), day10, [{ ...LOVELACE, amount: 99_000_000n }])).toEqual([
+      { unit: "lovelace", quantity: "20000000" },
+    ]);
+  });
+  it("waits once this period is charged, and pulls again next period", () => {
+    const g = chargeGrant(grant(), ada(5_000_000n), day10);
+    expect(duePull(g, day10 + 1_000)).toEqual([]);
+    expect(duePull(g, day10 + DAY)).toHaveLength(2);
+  });
+  it("stops when the grant expires", () => {
+    expect(duePull(grant({ validUntil: day10 }), day10)).toEqual([]);
   });
 });

@@ -67,6 +67,12 @@ freeze: _install
 unfreeze: _install
     npx tsx src/cli.ts unfreeze
 
+# As a grant holder: pull each grant when its period starts, like a
+# subscription. seconds=0 runs one pass (for cron). file: writ-account.json or
+# a list of {"account", "to"?, "ada"?} (see keeper.example.json).
+keeper seconds="60" file="writ-account.json": _install
+    npx tsx src/cli.ts keeper {{seconds}} {{file}}
+
 # Owner publishes the account's scripts as reference scripts (refundable
 # deposit, ~25 ADA each); every spend afterwards is ~11 KB smaller.
 publish-refs: _install
