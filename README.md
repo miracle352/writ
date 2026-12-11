@@ -105,6 +105,14 @@ the Writ SDK:
   account, **revoke** a grant, **pay out**, or **add funds**.
 - **Open** someone else's account from its details (public chain data).
 
+The checkout at `/pay` is "Subscribe with Writ". A merchant fills in their
+name, address, amount and period and gets a link (and a button for their
+site). The customer opens it, sees the request written out as a writ, and
+approves: a new customer signs twice, with no waiting, and the account is
+created with the merchant's grant in it and funded in the same transaction.
+With a `return` URL the customer is sent back with the account's details in
+`writ_account`, which the merchant opens in the app to pull.
+
 Settings (top right) picks the chain provider: public Koios by default, or
 your own Koios token, Demeter API key or Blockfrost project ID. Keys are saved
 in your browser only. `frontend/.env.example` lists the optional build

@@ -11,13 +11,15 @@ import App from "./App";
 // The app pulls in the transaction builder (about 1.7 MB gzipped), so it only
 // loads on /app; the landing page stays small.
 const AppShell = lazy(() => import("./app/AppShell"));
-const isApp = window.location.pathname.replace(/\/$/, "") === "/app";
+const PayPage = lazy(() => import("./app/PayPage"));
+const path = window.location.pathname.replace(/\/$/, "");
+const Page = path === "/app" ? AppShell : path === "/pay" ? PayPage : null;
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    {isApp ? (
-      <Suspense fallback={<p className="app-loading">Loading the app…</p>}>
-        <AppShell />
+    {Page ? (
+      <Suspense fallback={<p className="app-loading">Loading…</p>}>
+        <Page />
       </Suspense>
     ) : (
       <App />

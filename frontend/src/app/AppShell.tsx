@@ -4,8 +4,6 @@ import {
   type AccountView,
   chainTime,
   hasBundledBlueprint,
-  launchAccountSettings,
-  mintAccount,
   WritAccount,
 } from "writ-off-chain";
 import { ada, ago, short } from "../lib/format";
@@ -16,8 +14,6 @@ import {
   deploymentToJson,
   loadAccounts,
   saveAccount,
-  WRIT_ACTION_FEE,
-  WRIT_FEE_ADDRESS,
   type SavedAccount,
 } from "./accounts";
 import { createProvider, describeProvider, loadProviderSettings, saveProviderSettings } from "./provider";
@@ -26,6 +22,7 @@ import { AmountForm, GrantCard, GrantForm, writeGrant } from "./panels";
 import { useTx, type TxState } from "./useTx";
 import type { ConnectedWallet } from "./wallet";
 import { Modal } from "./Modal";
+import { createAccountFlow } from "./flows";
 
 const lovelace = (v: bigint): Asset[] => [{ unit: "lovelace", quantity: v.toString() }];
 const LAST = "writ.lastAccount";
@@ -113,33 +110,7 @@ export default function AppShell() {
   const createAccount = (name: string) =>
     act(async () => {
       if (!wallet) return;
-      const input = { provider: provider as never, network: "preprod" as const, wallet: wallet.api as never };
-      const box: {
-        partial?: Awaited<ReturnType<typeof launchAccountSettings>>["partial"];
-        deployment?: Awaited<ReturnType<typeof mintAccount>>["deployment"];
-      } = {};
-      await run(
-        "Create an account",
-        async () => {
-          const r = await launchAccountSettings({ ...input, applyDelay: 0, feeAddress: WRIT_FEE_ADDRESS, actionFee: WRIT_ACTION_FEE });
-          box.partial = r.partial;
-          return r.built;
-        },
-        "Step 1 of 2: set up the account's signer list",
-      );
-      // Give the wallet a moment to see its new UTxOs before picking the next seed.
-      note("Create an account", "Step 2 of 2: waiting for your wallet to catch up");
-      await new Promise((r) => setTimeout(r, 8000));
-      await run(
-        "Create an account",
-        async () => {
-          const r = await mintAccount({ ...input, partial: box.partial! });
-          box.deployment = r.deployment;
-          return r.built;
-        },
-        "Step 2 of 2: create the wallet with Writ installed",
-      );
-      const deployment = box.deployment!;
+      const deployment = await createAccountFlow({ provider, wallet, run, note, label: "Create an account" });
       const a: SavedAccount = { id: accountId(deployment), name: name || "My account", deployment };
       setAccounts(saveAccount(a));
       setSelected(a.id);

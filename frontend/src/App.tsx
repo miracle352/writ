@@ -54,6 +54,7 @@ export default function App() {
             <a href="#how">How it works</a>
             <a href="#live">Live on preprod</a>
             <a href="#developers">Developers</a>
+            <a href="/pay">Take payments</a>
             <a href={REPO_URL} target="_blank" rel="noreferrer">
               GitHub
             </a>
