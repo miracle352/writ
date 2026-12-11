@@ -130,7 +130,7 @@ tr.total td { font-weight: 700; border-top: 3px solid var(--ink); border-bottom:
 <!-- 4 · How it works -->
 <section class="slide">
   <h2>A plug-in for the contracts-library Smart Wallet.</h2>
-  <p class="lede">Writ is a withdraw-0 “spender” script that the Smart Wallet runs on every spend. The wallet holds the funds; Writ decides what a grant key may do with them.</p>
+  <p class="lede">Writ is a withdraw-0 “spender” script that the Smart Wallet runs on every spend. The library's own limits cap the whole wallet whoever signs; Writ gives each key its own grant.</p>
   <div class="cols c3">
     <div class="block rule-top"><div class="num">01</div><h3>Owner signs once</h3><p>Writes a grant into the wallet's own datum: key, recipients, limits per token, period, expiry.</p></div>
     <div class="block rule-top"><div class="num">02</div><h3>Grantee signs alone</h3><p>Pulls within budget whenever it needs to. Writ checks the key, the window, the limit, the destinations and the fee.</p></div>
@@ -159,7 +159,7 @@ tr.total td { font-weight: 700; border-top: 3px solid var(--ink); border-bottom:
     <div>
       <h2 style="font-size:76px">Subscribe with Writ.</h2>
       <p class="lede" style="font-size:30px">A merchant makes a link or a button. The customer sees the request written out as a writ and approves in <b>two signatures</b>: the account is created with the merchant's grant in it, and funded, in one transaction.</p>
-      <p class="lede" style="font-size:30px">Then the merchant pulls each period. The customer can freeze or cancel at any time.</p>
+      <p class="lede" style="font-size:30px">Priced in ADA or in dollars (tUSD on preprod). A keeper then pulls each period by itself; the customer can freeze or cancel at any time.</p>
     </div>
   </div>
 </section>
@@ -201,7 +201,7 @@ tr.total td { font-weight: 700; border-top: 3px solid var(--ink); border-bottom:
 
 <!-- 9 · Unit economics -->
 <section class="slide">
-  <h2 style="max-width:22ch">For a $10 monthly subscription, Writ costs a merchant about 60% less.</h2>
+  <h2 style="max-width:22ch">For a $10 monthly subscription, Writ costs a merchant about 70% less.</h2>
   <div style="display:grid; grid-template-columns: 1fr 1fr; gap:90px; margin-top:64px">
     <table>
       <tr><th>Cards + Stripe Billing</th><th class="r">per charge</th></tr>
@@ -212,12 +212,12 @@ tr.total td { font-weight: 700; border-top: 3px solid var(--ink); border-bottom:
     <table>
       <tr><th>Writ, measured on preprod</th><th class="r">per pull</th></tr>
       <tr><td>Writ fee, 0.5 ADA</td><td class="r">$0.10</td></tr>
-      <tr><td>Network fee today, 0.80 ADA</td><td class="r">$0.16</td></tr>
-      <tr class="total"><td>Total</td><td class="r hl">$0.26</td></tr>
+      <tr><td>Network fee, 0.49 ADA</td><td class="r">$0.10</td></tr>
+      <tr class="total"><td>Total</td><td class="r hl">$0.20</td></tr>
     </table>
   </div>
-  <p class="lede" style="font-size:28px; margin-top:54px">Every pull carries the full scripts today. Moving them to reference scripts is planned and should cut the network fee by well over half. No chargebacks, settlement in one block, works for customers without cards.</p>
-  <p class="src" style="position:absolute; bottom:56px; left:140px; right:140px">ADA at $0.20, an assumption (quotes ranged about $0.16–$0.25 in December 2026). Network fee: preprod pulls d9be2509 and 3a1f3e89, 0.80 ADA each. Stripe: published US rates.</p>
+  <p class="lede" style="font-size:28px; margin-top:54px">Pulls point at reference scripts instead of carrying them: 12.5 KB down to 1.2 KB, 0.82 ADA down to 0.49. No chargebacks, settlement in one block, works for customers without cards.</p>
+  <p class="src" style="position:absolute; bottom:56px; left:140px; right:140px">ADA at $0.20, an assumption (quotes ranged about $0.16–$0.25 in December 2026). Network fee: preprod pull 273e7fcc, 0.49 ADA (0.82 before reference scripts). Stripe: published US rates.</p>
 </section>
 
 <!-- 10 · Path to profit -->
@@ -242,11 +242,11 @@ tr.total td { font-weight: 700; border-top: 3px solid var(--ink); border-bottom:
   <h2>Built to be checked.</h2>
   <div class="cols c4" style="margin-top:80px">
     <div class="block"><div class="big">35</div><p>on-chain tests, including property tests and attack cases. Switching off any one of the 13 rules makes a test fail.</p></div>
-    <div class="block"><div class="big">9</div><p>devnet steps run end to end on every <span class="mono">just test</span>: theft, over-budget, freeze, revoke, checkout.</p></div>
+    <div class="block"><div class="big">12</div><p>devnet steps run end to end on every push in CI: theft, over-budget, freeze, revoke, reference scripts, a tUSD grant, checkout.</p></div>
     <div class="block"><div class="big">1</div><p>real exploit found by our own end-to-end test and closed before deployment: the strict destination rule.</p></div>
-    <div class="block"><div class="big">4</div><p>findings in the tools, written up with fixes for contracts-library, MeshJS and Koios.</p></div>
+    <div class="block"><div class="big">2</div><p>fixes for contracts-library itself, with tests, from the four tool issues we found and wrote up.</p></div>
   </div>
-  <p class="lede" style="font-size:28px; margin-top:70px">Every flow in the app was run on preprod through the UI: create, fund, grant to a new key, pull, refuse over budget, freeze, unfreeze, and the two-signature checkout.</p>
+  <p class="lede" style="font-size:28px; margin-top:70px">Every flow was run on preprod: create, fund, grant, pull, refuse over budget, freeze, the two-signature checkout in ADA and tUSD, and a keeper collecting each period.</p>
   <div class="foot"><span>Writ</span><span>Proof</span></div>
 </section>
 
@@ -255,7 +255,7 @@ tr.total td { font-weight: 700; border-top: 3px solid var(--ink); border-bottom:
   <h2 style="max-width:20ch">Next: mainnet, with the Cardano Foundation ship bounty.</h2>
   <div class="cols c3" style="margin-top:64px; gap:56px">
     <div class="block rule-top"><div class="num" style="font-size:44px">Weeks 1–4</div><h3>Review and harden</h3><p>An independent review of the Writ validator. Fix the library issues we found together with the contracts-library team. Mainnet waits for its stable release.</p></div>
-    <div class="block rule-top"><div class="num" style="font-size:44px">Weeks 4–6</div><h3>Make pulls cheap</h3><p>Reference scripts to cut the network fee per pull. Stablecoin grants (USDM, USDA) tested end to end. A signer-change delay and recovery keys for real accounts.</p></div>
+    <div class="block rule-top"><div class="num" style="font-size:44px">Weeks 4–6</div><h3>Real money</h3><p>Grants in USDM and USDA in place of the test dollar. A signer-change delay and recovery keys for real accounts. The keeper hardened into a service.</p></div>
     <div class="block rule-top"><div class="num" style="font-size:44px">Weeks 6–8</div><h3>Launch</h3><p>The app and checkout on mainnet, three pilot merchants, and Merchant Pro in beta: scheduled pulls running on Demeter.</p></div>
   </div>
   <p class="lede" style="margin-top:64px; font-size:32px; max-width:58ch">The <b>$5,000 bounty</b> pays for the review, before any real ADA touches the validator. We fund the rest by building. What else would speed it up: pilot merchants, and a wallet that shows grants natively.</p>
