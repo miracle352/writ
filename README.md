@@ -328,7 +328,9 @@ about. In short:
 - A leaked grant key can lose at most one period's budget before the owner
   revokes or freezes it.
 - [`docs/findings.md`](docs/findings.md) lists issues we found in the
-  libraries while building.
+  libraries while building. The two in contracts-library are fixed in
+  [contracts-library#141](https://github.com/input-output-hk/contracts-library/pull/141),
+  with tests.
 
 ## Pre-existing and open-source parts
 

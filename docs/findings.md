@@ -17,6 +17,8 @@ v0.2.0 (Aiken package v0.1.0). Each has a reproduction and what we did about it.
 - **Workaround in Writ:** launch Settings with 5 ADA (`SETTINGS_LOVELACE`).
 - **Suggested fix:** in `proposeParts` / `applyParts`, set the continuation's
   lovelace to `max(input lovelace, min-UTxO of the new output)`.
+- **Fix sent upstream:** [contracts-library#141](https://github.com/input-output-hk/contracts-library/pull/141),
+  with tests, tried on preprod.
 
 ## 2. MeshJS `KoiosProvider(baseUrl)` breaks keyless Koios silently
 
@@ -47,6 +49,8 @@ v0.2.0 (Aiken package v0.1.0). Each has a reproduction and what we did about it.
   also lets the checkout create and fund an account in one transaction.
 - **Suggested fix:** a `lovelace` (or `value`) option on `WalletMintParams`,
   defaulting to `max(1.5 ADA, min-UTxO of the output)`.
+- **Fix sent upstream:** same pull request,
+  [contracts-library#141](https://github.com/input-output-hk/contracts-library/pull/141).
 
 ## 4. Koios sends no CORS headers to browsers
 
