@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { listAmounts, unitOf } from "../lib/assets";
 import type { AccountLoad } from "../useAccount";
 import { DEPLOYMENT, REPO_URL, addressUrl, txLabel, txUrl } from "../lib/deployment";
 import { ada, ago, short } from "../lib/format";
@@ -148,9 +149,13 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
 
 export function Live({ load, onRefresh }: { load: AccountLoad; onRefresh: () => void }) {
   const d = load.data;
-  const g = d?.state?.grants[0]?.grant;
-  const limit = g?.limits[0]?.amount ?? 0n;
-  const left = g ? remaining(g, Date.now())[0] : 0n;
+  const g = d?.state?.grants.reduce<NonNullable<typeof d.state>["grants"][number]["grant"] | undefined>(
+    (best, x) => (!best || x.grant.limits.length > best.limits.length ? x.grant : best),
+    undefined,
+  );
+  const lefts = g ? remaining(g, Date.now()) : [];
+  const rows = (g?.limits ?? []).map((l, i) => ({ unit: unitOf(l), limit: l.amount, left: lefts[i] ?? 0n }));
+  const amounts = (pick: (r: (typeof rows)[number]) => bigint) => listAmounts(rows.map((r) => ({ unit: r.unit, qty: pick(r) })));
   const dash = "–";
   const readAt = d ? new Date(d.readAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : null;
 
@@ -172,11 +177,11 @@ export function Live({ load, onRefresh }: { load: AccountLoad; onRefresh: () => 
 
         <div className="live-grid">
           <dl className="ledger">
-            <Row label="In the wallet" value={d ? `${ada(d.balance)} ADA` : dash} />
+            <Row label="In the wallet" value={d ? listAmounts([{ unit: "lovelace", qty: d.balance }, ...(d.tokens ?? [])]) : dash} />
             <Row label="Grants" value={d?.state ? d.state.grants.length : dash} />
-            <Row label="Allowed every 30 days" value={g ? `${ada(limit)} ADA` : dash} />
-            <Row label="Spent this period" value={g ? `${ada(limit - left)} ADA` : dash} />
-            <Row label="Left this period" value={g ? `${ada(left)} ADA` : dash} />
+            <Row label={`Allowed every ${g ? Math.round(g.period / 86_400_000) : 30} days`} value={g ? amounts((r) => r.limit) : dash} />
+            <Row label="Spent this period" value={g ? amounts((r) => r.limit - r.left) : dash} />
+            <Row label="Left this period" value={g ? amounts((r) => r.left) : dash} />
             <Row label="Account" value={d?.state ? (d.state.frozen ? "Frozen" : "Open") : dash} />
             <Row label="Fee per pull" value={`${DEPLOYMENT.actionFeeAda} ADA`} />
           </dl>

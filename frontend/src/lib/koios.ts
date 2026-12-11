@@ -6,6 +6,8 @@ import { writStateFromWalletDatum, type WritState } from "./writState";
 
 export type AccountSnapshot = {
   balance: bigint;
+  /** Native tokens in the wallet (the NFT left out), by unit. */
+  tokens: Array<{ unit: string; qty: bigint }>;
   state: WritState | null;
   txs: Array<{ hash: string; time: number }>;
   readAt: number;
@@ -41,6 +43,9 @@ export async function readAccount(signal?: AbortSignal): Promise<AccountSnapshot
     .sort((a, b) => b.time - a.time);
   return {
     balance: BigInt(walletUtxo?.value ?? info[0]?.balance ?? 0),
+    tokens: (walletUtxo?.asset_list ?? [])
+      .filter((a: any) => a.policy_id !== DEPLOYMENT.walletPolicy)
+      .map((a: any) => ({ unit: `${a.policy_id}${a.asset_name ?? ""}`, qty: BigInt(a.quantity) })),
     state,
     txs: list,
     readAt: Date.now(),

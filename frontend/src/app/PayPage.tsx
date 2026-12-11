@@ -2,12 +2,14 @@
 // grant to the merchant's key in one screen.
 //
 //   /pay                         link builder for merchants
-//   /pay?to=addr&ada=6&every=30  checkout for customers
+//   /pay?to=addr&ada=6&every=30  checkout for customers (or usd=5: tUSD,
+//                                the preprod test dollar)
 //        &name=Acme&months=12&return=https://acme.example/done
 
 import { useMemo, useState } from "react";
 import { deserializeAddress } from "@meshsdk/core";
-import { hasBundledBlueprint, WritAccount, type GrantTerms } from "writ-off-chain";
+import { hasBundledBlueprint, mintTestDollars, TEST_DOLLAR_UNIT, WritAccount, type GrantTerms } from "writ-off-chain";
+import { fmt, parse, ticker } from "../lib/assets";
 import { ada, date, parseAda, short } from "../lib/format";
 import { txUrl } from "../lib/deployment";
 import { Seal } from "../components/Seal";
@@ -16,7 +18,7 @@ import { ACCOUNT_RESERVE, createAccountFlow } from "./flows";
 import { createProvider, describeProvider } from "./provider";
 import { useProviderSettings } from "./useProvider";
 import { SettingsDialog, WalletDialog } from "./dialogs";
-import { writeGrant } from "./panels";
+import { limitOf, writeGrant } from "./panels";
 import { slowWalletText, useSlowWallet, useTx, type TxState } from "./useTx";
 import type { ConnectedWallet } from "./wallet";
 import { chainTime } from "writ-off-chain";
@@ -26,7 +28,10 @@ const DAY = 86_400_000;
 type Request = {
   to: string;
   key: string;
-  lovelace: bigint;
+  /** "lovelace", or the tUSD unit. */
+  unit: string;
+  /** Most the merchant may take per period, in base units of `unit`. */
+  amount: bigint;
   everyDays: number;
   months: number;
   name: string;
@@ -45,9 +50,10 @@ function readRequest(q: URLSearchParams): Request | { error: string } | null {
     return { error: "The link's address isn't a valid preprod address." };
   }
   if (!key) return { error: "The link's address belongs to a script, so it can't receive a grant." };
-  let lovelace: bigint;
+  const unit = q.get("usd") !== null ? TEST_DOLLAR_UNIT : "lovelace";
+  let amount: bigint;
   try {
-    lovelace = parseAda(q.get("ada") ?? "");
+    amount = parse(q.get(unit === "lovelace" ? "ada" : "usd") ?? "", unit);
   } catch {
     return { error: "The link doesn't say a valid amount." };
   }
@@ -66,7 +72,7 @@ function readRequest(q: URLSearchParams): Request | { error: string } | null {
       returnUrl = null;
     }
   }
-  return { to, key, lovelace, everyDays, months, name, returnUrl };
+  return { to, key, unit, amount, everyDays, months, name, returnUrl };
 }
 
 export default function PayPage() {
@@ -103,7 +109,10 @@ function Checkout({ req }: { req: Request }) {
   const [wallet, setWallet] = useState<ConnectedWallet | null>(null);
   const [dialog, setDialog] = useState<"" | "wallet" | "settings">("");
   const [choice, setChoice] = useState<string>("new");
-  const [fund, setFund] = useState(ada(req.lovelace * 3n).replace(/,/g, ""));
+  const [fund, setFund] = useState(fmt(req.amount * 3n, req.unit).replace(/,/g, ""));
+  const isUsd = req.unit !== "lovelace";
+  const cur = ticker(req.unit);
+  const price = `${fmt(req.amount, req.unit)} ${cur}`;
   const [error, setError] = useState("");
   const [done, setDone] = useState<(SavedAccount & { writHash: string }) | null>(null);
   const { tx, run, note, clear } = useTx(provider, () => {});
@@ -118,7 +127,7 @@ function Checkout({ req }: { req: Request }) {
   const owned = wallet ? loadAccounts().filter((a) => !a.demo && a.deployment.owner === wallet.keyHash) : [];
   const terms: GrantTerms = {
     recipients: [req.to],
-    limits: [{ policy: "", name: "", amount: req.lovelace }],
+    limits: [limitOf(req.unit, req.amount)],
     period: req.everyDays * DAY,
     validUntil,
   };
@@ -128,7 +137,7 @@ function Checkout({ req }: { req: Request }) {
     setError("");
     let funding: bigint;
     try {
-      funding = parseAda(fund);
+      funding = parse(fund, req.unit);
     } catch (e) {
       return setError((e as Error).message);
     }
@@ -146,7 +155,8 @@ function Checkout({ req }: { req: Request }) {
           note,
           label,
           grants: [{ key: req.key, terms }],
-          lovelace: funding + ACCOUNT_RESERVE,
+          lovelace: isUsd ? ACCOUNT_RESERVE : funding + ACCOUNT_RESERVE,
+          assets: isUsd ? [{ unit: req.unit, quantity: funding.toString() }] : undefined,
         });
         saved = { id: accountId(deployment), name: "My Writ account", deployment };
         saveAccount(saved);
@@ -161,12 +171,16 @@ function Checkout({ req }: { req: Request }) {
         });
         await writeGrant(
           account,
-          { key: req.key, recipients: [req.to], lovelace: req.lovelace, periodDays: req.everyDays, validUntil },
+          { key: req.key, recipients: [req.to], unit: req.unit, amount: req.amount, periodDays: req.everyDays, validUntil },
           run,
           note,
           () => chainTime(provider as never),
         );
-        await run(label, () => account.deposit([{ unit: "lovelace", quantity: funding.toString() }]), `Last step: add ${ada(funding)} ADA`);
+        await run(
+          label,
+          () => account.deposit([{ unit: req.unit, quantity: funding.toString() }]),
+          `Last step: add ${fmt(funding, req.unit)} ${cur}`,
+        );
       }
       const scripts = new WritAccount({
         provider: provider as never,
@@ -200,7 +214,7 @@ function Checkout({ req }: { req: Request }) {
         <p className="writ-body">
           This writ lets <strong>{req.name}</strong> take up to{" "}
           <span className="blank">
-            <span className="blank-ink">{ada(req.lovelace)} ADA</span>
+            <span className="blank-ink">{price}</span>
           </span>{" "}
           every{" "}
           <span className="blank">
@@ -232,7 +246,7 @@ function Checkout({ req }: { req: Request }) {
         <section className="pay-panel">
           <h1 className="pay-title">Approved.</h1>
           <p>
-            {req.name} can now take up to {ada(req.lovelace)} ADA every {req.everyDays} days from your Writ account. Nothing
+            {req.name} can now take up to {price} every {req.everyDays} days from your Writ account. Nothing
             else can leave it without your signature.
           </p>
           <div className="actions-row">
@@ -283,12 +297,31 @@ function Checkout({ req }: { req: Request }) {
                 <span>Add to the account now</span>
                 <span className="pay-fund-row">
                   <input className="field num" inputMode="decimal" value={fund} onChange={(e) => setFund(e.target.value)} />
-                  ADA
+                  {cur}
                 </span>
                 <span className="muted small">
-                  {req.name} can only take what's in the account, and never more than {ada(req.lovelace)} ADA per period.
+                  {req.name} can only take what's in the account, and never more than {price} per period.
                 </span>
               </label>
+              {isUsd && (
+                <p className="muted small">
+                  tUSD is a test dollar for preprod that anyone can mint. It stands in for a stablecoin like USDM.{" "}
+                  <button
+                    className="link-button"
+                    disabled={busy}
+                    onClick={() =>
+                      run("Get 100 tUSD", () =>
+                        mintTestDollars(
+                          { provider: provider as never, network: "preprod", wallet: wallet.api as never },
+                          100_000_000n,
+                        ),
+                      ).catch(() => {})
+                    }
+                  >
+                    Get 100 tUSD
+                  </button>
+                </p>
+              )}
               {error && <p className="error">{error}</p>}
               <button className="btn-ink btn-big" disabled={busy || !hasBundledBlueprint()} onClick={approve}>
                 Approve and add funds
@@ -370,6 +403,7 @@ function LinkBuilder() {
   const [name, setName] = useState("");
   const [to, setTo] = useState("");
   const [amount, setAmount] = useState("6");
+  const [currency, setCurrency] = useState<"ada" | "usd">("ada");
   const [every, setEvery] = useState("30");
   const [months, setMonths] = useState("12");
   const [returnUrl, setReturnUrl] = useState("");
@@ -377,7 +411,7 @@ function LinkBuilder() {
 
   const q = new URLSearchParams();
   if (to.trim()) q.set("to", to.trim());
-  if (amount.trim()) q.set("ada", amount.trim());
+  if (amount.trim()) q.set(currency, amount.trim());
   q.set("every", every.trim() || "30");
   q.set("months", months.trim() || "12");
   if (name.trim()) q.set("name", name.trim());
@@ -394,7 +428,7 @@ function LinkBuilder() {
 
   return (
     <main className="pay-main">
-      <h1 className="pay-title">Take recurring payments in ADA.</h1>
+      <h1 className="pay-title">Take recurring payments on Cardano.</h1>
       <p className="muted pay-lede">
         Fill this in and share the link. Your customer approves once; after that you pull up to the amount each period,
         and they can freeze or cancel from their side. Funds never sit with you or with Writ.
@@ -410,8 +444,19 @@ function LinkBuilder() {
         </label>
         <div className="builder-row">
           <label>
-            <span>Up to (ADA)</span>
-            <input className="field" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
+            <span>Up to</span>
+            <span className="amount-cur">
+              <input className="field" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
+              <select
+                className="field"
+                aria-label="Currency"
+                value={currency}
+                onChange={(e) => setCurrency(e.target.value as "ada" | "usd")}
+              >
+                <option value="ada">ADA</option>
+                <option value="usd">tUSD</option>
+              </select>
+            </span>
           </label>
           <label>
             <span>Every (days)</span>

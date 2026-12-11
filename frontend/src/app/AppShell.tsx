@@ -4,9 +4,12 @@ import {
   type AccountView,
   chainTime,
   hasBundledBlueprint,
+  mintTestDollars,
+  TEST_DOLLAR_UNIT,
   WritAccount,
 } from "writ-off-chain";
 import { ada, ago, short } from "../lib/format";
+import { fmt, listAmounts, ticker, unitOf } from "../lib/assets";
 import { addressUrl, txLabel, txUrl } from "../lib/deployment";
 import { readTxs } from "../lib/koios";
 import {
@@ -100,18 +103,21 @@ export default function AppShell() {
   const yourGrant = wallet ? view?.state.grants.find((g) => g.key === wallet.keyHash) : undefined;
   const ada0 = view?.balance.find((a) => a.unit === "lovelace")?.quantity ?? "0";
   const otherAssets = view?.balance.filter((a) => a.unit !== "lovelace") ?? [];
+  /** What the owner can pay out: ADA and every token the account holds. */
+  const units = ["lovelace", ...otherAssets.map((a) => a.unit)];
   const facts = (() => {
-    let allowed = 0n;
-    let spent = 0n;
+    const allowed = new Map<string, bigint>([["lovelace", 0n]]);
+    const spent = new Map<string, bigint>([["lovelace", 0n]]);
     const now = Date.now();
     for (const { grant } of view?.state.grants ?? []) {
       grant.limits.forEach((l, i) => {
-        if (l.policy !== "") return;
-        allowed += l.amount;
-        if (grant.periodEnd > now) spent += grant.spent[i] ?? 0n;
+        const u = unitOf(l);
+        allowed.set(u, (allowed.get(u) ?? 0n) + l.amount);
+        if (grant.periodEnd > now) spent.set(u, (spent.get(u) ?? 0n) + (grant.spent[i] ?? 0n));
       });
     }
-    return { allowed, spent };
+    const list = (m: Map<string, bigint>) => listAmounts([...m].map(([unit, qty]) => ({ unit, qty })));
+    return { allowed: list(allowed), spent: list(spent) };
   })();
 
   /** Run an action, asking for a wallet first if none is connected. */
@@ -176,7 +182,11 @@ export default function AppShell() {
             <p className="summary-balance">
               {view ? ada(BigInt(ada0)) : "–"} <span>ADA</span>
             </p>
-            {otherAssets.length > 0 && <p className="muted small">and {otherAssets.length} other tokens</p>}
+            {otherAssets.length > 0 && (
+              <p className="summary-tokens">
+                and {listAmounts(otherAssets.map((a) => ({ unit: a.unit, qty: BigInt(a.quantity) })))}
+              </p>
+            )}
           </div>
           <div className="summary-status">
             <span
@@ -208,11 +218,11 @@ export default function AppShell() {
             </div>
             <div>
               <dt>Allowed per period</dt>
-              <dd>{view ? `${ada(facts.allowed)} ADA` : "–"}</dd>
+              <dd>{view ? facts.allowed : "–"}</dd>
             </div>
             <div>
               <dt>Spent this period</dt>
-              <dd>{view ? `${ada(facts.spent)} ADA` : "–"}</dd>
+              <dd>{view ? facts.spent : "–"}</dd>
             </div>
             <div>
               <dt>Signers</dt>
@@ -251,9 +261,7 @@ export default function AppShell() {
                 canRevoke={isOwner}
                 busy={busy}
                 onRevoke={() => act(() => run("Revoke a grant", () => account!.revoke(key)))}
-                onPull={(to, v) =>
-                  act(() => run(`Pull ${ada(v)} ADA`, () => account!.pull(key, to, lovelace(v))))
-                }
+                onPull={(to, amount, label) => act(() => run(label, () => account!.pull(key, to, amount)))}
               />
             ))}
 
@@ -337,7 +345,10 @@ export default function AppShell() {
                   action="Pay"
                   withAddress
                   busy={busy}
-                  onSubmit={(v, to) => act(() => run(`Pay ${ada(v)} ADA`, () => account!.ownerPay(to!, lovelace(v))))}
+                  units={units}
+                  onSubmit={(v, to, unit) =>
+                    act(() => run(`Pay ${fmt(v, unit)} ${ticker(unit)}`, () => account!.ownerPay(to!, [{ unit, quantity: v.toString() }])))
+                  }
                 />
               </section>
             )}
@@ -400,8 +411,29 @@ export default function AppShell() {
                 label="Amount"
                 action="Add funds"
                 busy={busy || !view}
-                onSubmit={(v) => act(() => run(`Add ${ada(v)} ADA`, () => account!.deposit(lovelace(v))))}
+                units={["lovelace", TEST_DOLLAR_UNIT]}
+                onSubmit={(v, _to, unit) =>
+                  act(() => run(`Add ${fmt(v, unit)} ${ticker(unit)}`, () => account!.deposit([{ unit, quantity: v.toString() }])))
+                }
               />
+              {wallet && (
+                <p className="muted small">
+                  tUSD is a preprod test dollar anyone can mint, standing in for a stablecoin.{" "}
+                  <button
+                    className="link-button"
+                    disabled={busy}
+                    onClick={() =>
+                      act(() =>
+                        run("Get 100 tUSD", () =>
+                          mintTestDollars({ provider: provider as never, network: "preprod", wallet: wallet.api as never }, 100_000_000n),
+                        ),
+                      )
+                    }
+                  >
+                    Get 100 tUSD
+                  </button>
+                </p>
+              )}
             </section>
 
             <section className="panel">

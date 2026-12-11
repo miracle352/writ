@@ -2128,3 +2128,52 @@ textarea.field {
     flex-direction: column;
   }
 }
+
+/* Several assets on one grant, and token amounts next to ADA */
+.meter-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.meter-row + .meter-row {
+  margin-top: 8px;
+}
+.meter-row .meter {
+  flex: 1;
+}
+.meter-label {
+  width: 3.2em;
+  font-size: 0.75rem;
+  font-weight: 650;
+  color: var(--ink-3);
+}
+.suffix-field .suffix-select {
+  position: absolute;
+  right: 4px;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ink-2);
+  padding: 4px 2px;
+  cursor: pointer;
+}
+.suffix-field:has(.suffix-select) .field {
+  padding-right: 64px;
+}
+.summary-tokens {
+  margin: 6px 0 0;
+  font-weight: 650;
+  font-size: var(--step-1, 1.15rem);
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.amount-cur {
+  display: flex;
+  gap: 6px;
+}
+.amount-cur .field:first-child {
+  min-width: 0;
+  flex: 1;
+}

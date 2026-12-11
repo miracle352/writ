@@ -82,6 +82,10 @@ publish-refs: _install
 reclaim-refs: _install
     npx tsx src/cli.ts reclaim-refs
 
+# Mint tUSD, the preprod test dollar (anyone can mint it), to the MNEMONIC wallet.
+mint-tusd amount="100": _install
+    npx tsx src/cli.ts mint-tusd {{amount}}
+
 # Owner pays out freely.
 pay address ada: _install
     npx tsx src/cli.ts pay {{address}} {{ada}}

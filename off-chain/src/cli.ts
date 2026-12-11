@@ -17,7 +17,7 @@ import {
   waitForTx,
   waitUntil,
 } from "./node.js";
-import { duePull, keyHashOf, launchAccountSettings, LOVELACE, mintAccount, remaining, WritAccount, type WritDeployment } from "./writ.js";
+import { duePull, keyHashOf, TEST_DOLLAR_UNIT, mintTestDollars, launchAccountSettings, LOVELACE, mintAccount, remaining, WritAccount, type WritDeployment } from "./writ.js";
 import { existsSync, readFileSync } from "node:fs";
 
 const ADA = 1_000_000n;
@@ -25,6 +25,8 @@ const DAY = 86_400_000;
 
 const ada = (n: string): Asset[] => [{ unit: "lovelace", quantity: (BigInt(Math.round(Number(n) * 1e6))).toString() }];
 const fmtAda = (lovelace: bigint) => `${Number(lovelace) / 1e6} ADA`;
+const fmtAsset = (unit: string, qty: bigint) =>
+  unit === "lovelace" ? fmtAda(qty) : unit === TEST_DOLLAR_UNIT ? `${Number(qty) / 1e6} tUSD` : `${qty} ${unit.slice(0, 8)}…`;
 
 function die(msg: string): never {
   console.error(msg);
@@ -197,7 +199,7 @@ const commands: Record<string, (args: string[]) => Promise<void>> = {
           const due = duePull(g.grant, now, plan);
           if (due.length === 0) { console.log(`${tag} nothing due until ${new Date(Math.max(g.grant.periodEnd, now)).toISOString()}`); continue; }
           const to = job.to ?? g.grant.recipients[0]!;
-          await send(s.provider, `${tag} pull ${due.map((d) => (d.unit === "lovelace" ? fmtAda(BigInt(d.quantity)) : `${d.quantity} ${d.unit.slice(0, 8)}…`)).join(" + ")}`, await a.pull(key, to, due));
+          await send(s.provider, `${tag} pull ${due.map((d) => fmtAsset(d.unit, BigInt(d.quantity))).join(" + ")}`, await a.pull(key, to, due));
         } catch (e) {
           console.log(`${tag} failed: ${e instanceof Error ? e.message : String(e)}`);
         }
@@ -205,6 +207,12 @@ const commands: Record<string, (args: string[]) => Promise<void>> = {
       if (Number(seconds) <= 0) return;
       await new Promise((r) => setTimeout(r, Number(seconds) * 1000));
     }
+  },
+
+  /** mint-tusd [amount]: mint preprod test dollars to the MNEMONIC wallet. */
+  async "mint-tusd"([amount = "100"]) {
+    const { wallet, provider, network } = await setup();
+    await send(provider, `mint ${amount} tUSD`, await mintTestDollars({ provider, network, wallet }, BigInt(Math.round(Number(amount) * 1e6))));
   },
 
   /** pay <address> <ada>: owner pays out. */

@@ -1,11 +1,22 @@
 import { useState } from "react";
 import { deserializeAddress } from "@meshsdk/core";
-import type { AccountView, Grant, WritAccount } from "writ-off-chain";
+import { type AccountView, type Grant, TEST_DOLLAR_UNIT, type WritAccount } from "writ-off-chain";
 import { ada, date, days, parseAda, short } from "../lib/format";
+import { fmt, listAmounts, parse, ticker, unitOf } from "../lib/assets";
 import { remaining } from "../lib/writState";
 import type { ConnectedWallet } from "./wallet";
 
 const DAY = 86_400_000;
+
+/** "30 days", "1 day", "5 minutes" */
+function periodText(ms: number): string {
+  if (ms >= DAY) {
+    const d = days(ms);
+    return d === 1 ? "day" : `${d} days`;
+  }
+  const m = Math.round(ms / 60_000);
+  return m === 1 ? "minute" : `${m} minutes`;
+}
 
 /** A 56-hex key hash, or the payment key of an address. */
 export function keyFrom(text: string): string {
@@ -53,18 +64,23 @@ export function GrantCard({
   canRevoke: boolean;
   busy: boolean;
   onRevoke: () => void;
-  onPull: (to: string, lovelace: bigint) => void;
+  onPull: (to: string, amount: { unit: string; quantity: string }[], label: string) => void;
 }) {
   const now = Date.now();
-  const limit = grant.limits[0]?.amount ?? 0n;
-  const left = remaining(grant as never, now)[0] ?? 0n;
-  const spent = limit - left;
-  const pct = limit > 0n ? Number((spent * 1000n) / limit) / 10 : 0;
+  const lefts = remaining(grant as never, now);
+  const rows = grant.limits.map((l, i) => {
+    const unit = unitOf(l);
+    const left = lefts[i] ?? 0n;
+    const spent = l.amount - left;
+    return { unit, limit: l.amount, left, spent, pct: l.amount > 0n ? Number((spent * 1000n) / l.amount) / 10 : 0 };
+  });
   const expired = now >= grant.validUntil;
   const resets = grant.periodEnd > now ? date(grant.periodEnd) : null;
   const [amount, setAmount] = useState("");
+  const [unit, setUnit] = useState(rows[0]?.unit ?? "lovelace");
   const [to, setTo] = useState(grant.recipients[0] ?? "");
   const [error, setError] = useState("");
+  const anySpent = rows.some((r) => r.spent > 0n);
 
   return (
     <article className={`grant ${isYou ? "is-you" : ""}`}>
@@ -79,23 +95,32 @@ export function GrantCard({
       </header>
       <p className="grant-sentence">
         The key <span className="fill hash-fill">{short(keyHash, 8, 6)}</span> may spend up to{" "}
-        <span className="fill">{ada(limit)} ADA</span> every <span className="fill">{days(grant.period)} days</span>, only
-        to{" "}
+        <span className="fill">{listAmounts(rows.map((r) => ({ qty: r.limit, unit: r.unit })))}</span> every{" "}
+        <span className="fill">{periodText(grant.period)}</span>, only to{" "}
         <span className="fill hash-fill">
           {grant.recipients.length === 1 ? short(grant.recipients[0], 12, 6) : `${grant.recipients.length} addresses`}
         </span>
         , until <span className="fill">{date(grant.validUntil)}</span>.
       </p>
-      <div className="meter" role="img" aria-label={`${ada(spent)} of ${ada(limit)} ADA spent`}>
-        <div className="meter-fill" style={{ width: `${pct}%` }} />
-      </div>
+      {rows.map((r) => (
+        <div key={r.unit} className="meter-row">
+          {rows.length > 1 && <span className="meter-label">{ticker(r.unit)}</span>}
+          <div
+            className="meter"
+            role="img"
+            aria-label={`${fmt(r.spent, r.unit)} of ${fmt(r.limit, r.unit)} ${ticker(r.unit)} spent`}
+          >
+            <div className="meter-fill" style={{ width: `${r.pct}%` }} />
+          </div>
+        </div>
+      ))}
       <p className="grant-status">
         {expired ? (
           "This grant has expired."
         ) : (
           <>
-            <strong>{ada(left)} ADA left</strong> this period
-            {spent > 0n && <>, {ada(spent)} spent</>}
+            <strong>{listAmounts(rows.map((r) => ({ qty: r.left, unit: r.unit })))} left</strong> this period
+            {anySpent && <>, {listAmounts(rows.filter((r) => r.spent > 0n).map((r) => ({ qty: r.spent, unit: r.unit })))} spent</>}
             {resets && <>. Resets {resets}</>}.
           </>
         )}
@@ -110,9 +135,10 @@ export function GrantCard({
                 e.preventDefault();
                 setError("");
                 try {
-                  const v = parseAda(amount);
-                  if (v > left) throw new Error(`Only ${ada(left)} ADA is left this period.`);
-                  onPull(to, v);
+                  const row = rows.find((r) => r.unit === unit)!;
+                  const v = parse(amount, unit);
+                  if (v > row.left) throw new Error(`Only ${fmt(row.left, unit)} ${ticker(unit)} is left this period.`);
+                  onPull(to, [{ unit, quantity: v.toString() }], `Pull ${fmt(v, unit)} ${ticker(unit)}`);
                 } catch (err) {
                   setError((err as Error).message);
                 }
@@ -122,7 +148,17 @@ export function GrantCard({
                 <span>Pull</span>
                 <span className="suffix-field">
                   <input className="field num" inputMode="decimal" placeholder="0" value={amount} onChange={(e) => setAmount(e.target.value)} />
-                  <span aria-hidden="true">ADA</span>
+                  {rows.length > 1 ? (
+                    <select className="suffix-select" aria-label="Asset" value={unit} onChange={(e) => setUnit(e.target.value)}>
+                      {rows.map((r) => (
+                        <option key={r.unit} value={r.unit}>
+                          {ticker(r.unit)}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <span aria-hidden="true">{ticker(unit)}</span>
+                  )}
                 </span>
               </label>
               {grant.recipients.length > 1 && (
@@ -138,7 +174,7 @@ export function GrantCard({
                 </label>
               )}
               <button className="btn-ink" disabled={busy}>
-                Pull ADA
+                Pull {ticker(unit)}
               </button>
             </form>
           )}
@@ -159,7 +195,10 @@ export function GrantCard({
 export type GrantRequest = {
   key: string;
   recipients: string[];
-  lovelace: bigint;
+  /** "lovelace" or a token unit (policy + name). */
+  unit: string;
+  /** Limit per period, in base units of `unit`. */
+  amount: bigint;
   periodDays: number;
   validUntil: number;
 };
@@ -178,6 +217,7 @@ export function GrantForm({
   const yearOut = new Date(Date.now() + 365 * DAY).toISOString().slice(0, 10);
   const [who, setWho] = useState("");
   const [amount, setAmount] = useState("20");
+  const [unit, setUnit] = useState("lovelace");
   const [period, setPeriod] = useState("30");
   const [recipients, setRecipients] = useState("");
   const [until, setUntil] = useState(yearOut);
@@ -196,7 +236,7 @@ export function GrantForm({
               "That key owns the account, and an owner can't also hold a grant. Grant to a different key: another account in your wallet, a teammate, or a merchant.",
             );
           }
-          const lovelace = parseAda(amount);
+          const limit = parse(amount, unit);
           const periodDays = Number(period);
           if (!Number.isInteger(periodDays) || periodDays < 1 || periodDays > 366) {
             throw new Error("The period is a whole number of days, from 1 to 366.");
@@ -209,7 +249,7 @@ export function GrantForm({
           if (list.length > 16) throw new Error("A grant can list up to 16 addresses.");
           const validUntil = new Date(`${until}T23:59:59Z`).getTime();
           if (!(validUntil > Date.now() + DAY)) throw new Error("Pick an end date at least a day from now.");
-          onSubmit({ key, recipients: [...new Set(list)], lovelace, periodDays, validUntil });
+          onSubmit({ key, recipients: [...new Set(list)], unit, amount: limit, periodDays, validUntil });
         } catch (err) {
           setError((err as Error).message);
         }
@@ -227,10 +267,17 @@ export function GrantForm({
         </label>{" "}
         may spend up to{" "}
         <label>
-          <span className="sr-only">Amount in ADA</span>
+          <span className="sr-only">Amount</span>
           <input className="field num" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
         </label>{" "}
-        ADA every{" "}
+        <label>
+          <span className="sr-only">Currency</span>
+          <select className="field" value={unit} onChange={(e) => setUnit(e.target.value)}>
+            <option value="lovelace">ADA</option>
+            <option value={TEST_DOLLAR_UNIT}>tUSD (test dollar)</option>
+          </select>
+        </label>{" "}
+        every{" "}
         <label>
           <span className="sr-only">Period in days</span>
           <input className="field num" inputMode="numeric" value={period} onChange={(e) => setPeriod(e.target.value)} />
@@ -276,15 +323,19 @@ export function AmountForm({
   action,
   busy,
   withAddress,
+  units = ["lovelace"],
   onSubmit,
 }: {
   label: string;
   action: string;
   busy: boolean;
   withAddress?: boolean;
-  onSubmit: (lovelace: bigint, to?: string) => void;
+  /** Assets to choose from ("lovelace" or token units); the first is the default. */
+  units?: string[];
+  onSubmit: (qty: bigint, to: string | undefined, unit: string) => void;
 }) {
   const [amount, setAmount] = useState("");
+  const [unit, setUnit] = useState(units[0] ?? "lovelace");
   const [to, setTo] = useState("");
   const [error, setError] = useState("");
   return (
@@ -294,7 +345,7 @@ export function AmountForm({
         e.preventDefault();
         setError("");
         try {
-          onSubmit(parseAda(amount), withAddress ? checkAddress(to) : undefined);
+          onSubmit(parse(amount, unit), withAddress ? checkAddress(to) : undefined, unit);
         } catch (err) {
           setError((err as Error).message);
         }
@@ -304,7 +355,17 @@ export function AmountForm({
         <span>{label}</span>
         <span className="suffix-field">
           <input className="field num" inputMode="decimal" placeholder="0" value={amount} onChange={(e) => setAmount(e.target.value)} />
-          <span aria-hidden="true">ADA</span>
+          {units.length > 1 ? (
+            <select className="suffix-select" aria-label="Asset" value={unit} onChange={(e) => setUnit(e.target.value)}>
+              {units.map((u) => (
+                <option key={u} value={u}>
+                  {ticker(u)}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <span aria-hidden="true">{ticker(unit)}</span>
+          )}
         </span>
       </label>
       {withAddress && (
@@ -376,10 +437,15 @@ export async function writeGrant(
     () =>
       account.grant(req.key, {
         recipients: req.recipients,
-        limits: [{ policy: "", name: "", amount: req.lovelace }],
+        limits: [limitOf(req.unit, req.amount)],
         period: req.periodDays * DAY,
         validUntil: req.validUntil,
       }),
     `Step ${total} of ${total}: sign the grant`,
   );
+}
+
+/** A grant limit for `unit` ("lovelace" or policy + name). */
+export function limitOf(unit: string, amount: bigint) {
+  return unit === "lovelace" ? { policy: "", name: "", amount } : { policy: unit.slice(0, 56), name: unit.slice(56), amount };
 }

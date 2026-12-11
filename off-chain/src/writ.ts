@@ -21,6 +21,7 @@ import {
   deserializeDatum,
   guard,
   type IFetcher,
+  mint,
   mConStr0,
   mConStr1,
   type NetworkInput,
@@ -114,6 +115,33 @@ export type WritDeployment = {
 };
 
 export const WALLET_TOKEN_NAME = stringToHex("writ");
+
+/**
+ * tUSD, a test dollar for preprod and devnets: a native policy with no
+ * conditions, so anyone can mint it. It stands in for a stablecoin (USDM,
+ * USDA, iUSD) in demos; never treat it as money. 6 decimals, like USDM.
+ */
+export const TEST_DOLLAR = {
+  script: { type: "all" as const, scripts: [] as never[] },
+  policy: "d441227553a0f1a965fee7d60a0f724b368dd1bddbc208730fccebcf",
+  name: stringToHex("tUSD"),
+  ticker: "tUSD",
+  decimals: 6,
+};
+export const TEST_DOLLAR_UNIT = TEST_DOLLAR.policy + TEST_DOLLAR.name;
+
+/** Mint `amount` (base units) of tUSD to the paying wallet. */
+export async function mintTestDollars(input: Pick<WritInput, "provider" | "network" | "wallet">, amount: bigint): Promise<BuiltTx> {
+  const builder = new TxBuilder({ network: input.network, provider: input.provider as never });
+  const { changeAddress } = await builder.readPayer(input.wallet);
+  return builder.build(
+    [
+      mint.native({ script: TEST_DOLLAR.script, assets: { [TEST_DOLLAR.name]: amount } }),
+      output({ address: changeAddress, value: [{ unit: TEST_DOLLAR_UNIT, quantity: amount.toString() }] }),
+    ] as PartEntry[],
+    { payer: input.wallet },
+  );
+}
 
 // ---------------------------------------------------------------------------
 // Encoding
@@ -524,6 +552,8 @@ export async function mintAccount(
      * with one holding this much. Defaults to 3 ADA when `grants` are given.
      */
     lovelace?: bigint;
+    /** Native tokens the new wallet starts with (e.g. a stablecoin deposit). */
+    assets?: Asset[];
   },
 ): Promise<{ built: BuiltTx; deployment: WritDeployment }> {
   const builder = new TxBuilder({ network: input.network, provider: input.provider as never });
@@ -556,7 +586,9 @@ export async function mintAccount(
     registerScripts: [s.writ],
     networkId,
   });
-  const startWith = input.lovelace ?? (input.grants?.length ? STARTING_LOVELACE_WITH_GRANTS : undefined);
+  const tokens = (input.assets ?? []).filter((a) => a.unit !== "lovelace" && BigInt(a.quantity) > 0n);
+  const startWith =
+    input.lovelace ?? (input.grants?.length || tokens.length ? STARTING_LOVELACE_WITH_GRANTS : undefined);
   const finalParts =
     startWith === undefined
       ? parts
@@ -569,6 +601,7 @@ export async function mintAccount(
                 value: [
                   { unit: "lovelace", quantity: startWith.toString() },
                   { unit: s.walletUnit, quantity: "1" },
+                  ...tokens,
                 ],
                 datum: { type: "inline", data: walletDatumToData(datum) },
               })

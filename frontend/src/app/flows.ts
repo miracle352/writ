@@ -28,6 +28,8 @@ export async function createAccountFlow(p: {
   grants?: Array<{ key: string; terms: GrantTerms }>;
   /** ADA the account starts with, put in by the same transaction that creates it. */
   lovelace?: bigint;
+  /** Tokens the account starts with, in that same transaction. */
+  assets?: { unit: string; quantity: string }[];
 }): Promise<WritDeployment> {
   const input = { provider: p.provider as never, network: "preprod" as const, wallet: p.wallet.api as never };
   const total = 2;
@@ -53,11 +55,11 @@ export async function createAccountFlow(p: {
   await p.run(
     p.label,
     async () => {
-      const r = await mintAccount({ ...input, partial: box.partial!, grants: p.grants, lovelace: p.lovelace });
+      const r = await mintAccount({ ...input, partial: box.partial!, grants: p.grants, lovelace: p.lovelace, assets: p.assets });
       box.deployment = r.deployment;
       return r.built;
     },
-    `Step 2 of ${total}: create the account${p.grants?.length ? " with the grant in it" : ""}${p.lovelace ? " and fund it" : ""}`,
+    `Step 2 of ${total}: create the account${p.grants?.length ? " with the grant in it" : ""}${p.lovelace || p.assets?.length ? " and fund it" : ""}`,
   );
   return box.deployment!;
 }
