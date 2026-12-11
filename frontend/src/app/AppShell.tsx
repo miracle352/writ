@@ -381,11 +381,11 @@ export default function AppShell() {
                 {txs.length === 0 && <li className="muted small">No transactions found yet.</li>}
               </ul>
               {account && (
-                <p className="small links-row">
-                  <a href={addressUrl(account.scripts.walletAddress)} target="_blank" rel="noreferrer">
+                <p className="links-row">
+                  <a className="chip" href={addressUrl(account.scripts.walletAddress)} target="_blank" rel="noreferrer">
                     Wallet on Cardanoscan
                   </a>
-                  <button className="link-button" onClick={() => setDialog("details")}>
+                  <button className="chip" onClick={() => setDialog("details")}>
                     Account details
                   </button>
                 </p>
@@ -524,8 +524,8 @@ function TxPanel({ tx, onClose }: { tx: TxState; onClose: () => void }) {
       {tx.step && <p className="tx-step">{tx.step}</p>}
       <p>{tx.stage === "error" ? tx.error : STAGE_TEXT[tx.stage]}</p>
       {tx.hash && (
-        <a href={txUrl(tx.hash)} target="_blank" rel="noreferrer">
-          View on Cardanoscan <span className="hash">{tx.hash.slice(0, 10)}</span>
+        <a className="chip on-dark" href={txUrl(tx.hash)} target="_blank" rel="noreferrer">
+          View on Cardanoscan <span className="hash">{tx.hash.slice(0, 8)}</span>
         </a>
       )}
     </div>

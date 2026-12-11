@@ -352,8 +352,8 @@ function TxToast({ tx, onClose }: { tx: TxState; onClose: () => void }) {
       {tx.step && <p className="tx-step">{tx.step}</p>}
       <p>{tx.stage === "error" ? tx.error : text[tx.stage]}</p>
       {tx.hash && (
-        <a href={txUrl(tx.hash)} target="_blank" rel="noreferrer">
-          View on Cardanoscan <span className="hash">{tx.hash.slice(0, 10)}</span>
+        <a className="chip on-dark" href={txUrl(tx.hash)} target="_blank" rel="noreferrer">
+          View on Cardanoscan <span className="hash">{tx.hash.slice(0, 8)}</span>
         </a>
       )}
     </div>
