@@ -98,14 +98,32 @@ a {
 
 /* ------------------------------------------------------------------ Hero */
 
+:root {
+  --side: clamp(20px, 5vw, 56px);
+  --mark-pad: clamp(14px, 2.2vw, 32px);
+  /* The wordmark spans the page between the side margins. Only when the
+     window is too short to fit it under the hero content does it narrow, to
+     exactly what the height allows, so the hero is always one whole screen. */
+  --mark-w: clamp(
+    40vw,
+    (100svh - 76px - 300px - var(--mark-pad)) / 0.2061,
+    100vw - 2 * var(--side)
+  );
+  --mark-h: calc(var(--mark-w) * 0.2061);
+}
+
+/* Hero = one screen: nav, a stage that gets whatever height is left, then the
+   wordmark. Everything on the stage is sized in container units, so it fits
+   the space it's given. On a very short window the hero grows instead, and
+   the wordmark is still whole. */
 .hero {
   position: relative;
-  min-height: 100svh;
   overflow: hidden;
   color: var(--paper-2);
   background: var(--ink) url("/media/pen.jpg") center / cover;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: max(100svh, calc(76px + 300px + var(--mark-h) + var(--mark-pad)));
 }
 
 .hero-video {
@@ -165,34 +183,38 @@ a {
   border-radius: 999px;
 }
 
-.hero-body {
+.hero-stage {
   position: relative;
   z-index: 2;
-  flex: 1;
+  container-type: size;
+  min-height: 0;
+}
+.hero-body {
   width: var(--wrap);
+  height: 100%;
   margin: 0 auto;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 470px);
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: clamp(32px, 6vw, 96px);
-  padding-block: clamp(16px, 3svh, 48px) clamp(20px, 4svh, 48px);
+  gap: clamp(24px, 5cqw, 96px);
+  padding-block: clamp(8px, 3cqh, 40px);
 }
 
 .hero-copy h1 {
-  font-size: clamp(2.4rem, min(1.6rem + 4.2vw, 8.6svh), 5rem);
-  line-height: 0.98;
+  font-size: clamp(2rem, min(5.2cqw, 13.5cqh), 5.6rem);
+  line-height: 0.97;
   font-weight: 700;
   font-stretch: 88%;
   letter-spacing: -0.025em;
-  margin: 0 0 24px;
+  margin: 0 0 clamp(12px, 3.6cqh, 30px);
   max-width: 12ch;
   text-wrap: balance;
 }
 .hero-copy p {
   max-width: 44ch;
-  margin: 0 0 clamp(18px, 3.4svh, 32px);
+  margin: 0 0 clamp(14px, 4.4cqh, 36px);
   color: rgba(244, 245, 242, 0.82);
-  font-size: var(--step-1);
+  font-size: clamp(0.95rem, min(1.35cqw, 3.5cqh), 1.35rem);
   line-height: 1.5;
 }
 
@@ -204,12 +226,12 @@ a {
 .btn {
   display: inline-flex;
   align-items: center;
-  min-height: 46px;
-  padding: 0 20px;
+  min-height: clamp(40px, 8cqh, 54px);
+  padding: 0 clamp(16px, 1.6cqw, 24px);
   border-radius: 999px;
   text-decoration: none;
   font-weight: 600;
-  font-size: var(--step--1);
+  font-size: clamp(0.85rem, min(1.05cqw, 2.7cqh), 1.05rem);
   transition: background-color 0.2s, color 0.2s;
 }
 .btn-light {
@@ -226,26 +248,26 @@ a {
   background: rgba(244, 245, 242, 0.1);
 }
 
-/* The giant wordmark sits on the bottom edge, cropped by the hero. */
-.wordmark,
-.footer-mark {
+/* The wordmark: an SVG cut to its ink, spanning the page between margins. */
+.wordmark {
+  display: block;
+  width: var(--mark-w);
+  height: auto;
+  margin: 0 auto var(--mark-pad);
+  overflow: visible;
+  user-select: none;
+}
+.wordmark text {
+  font-family: var(--sans);
   font-weight: 800;
   font-stretch: 125%;
-  line-height: 0.73;
-  letter-spacing: -0.02em;
-  text-align: center;
-  user-select: none;
-  white-space: nowrap;
+  fill: currentColor;
 }
-.wordmark {
+.hero .wordmark {
   position: relative;
   z-index: 1;
-  flex: none;
-  /* Sized by width and height, so it always fits under the hero content. */
-  font-size: min(25.5vw, 30svh, 30rem);
   color: var(--paper-2);
   opacity: 0.94;
-  padding-bottom: min(1.6vw, 2.4svh, 24px);
 }
 
 /* ------------------------------------------------------------- Writ doc */
@@ -256,7 +278,8 @@ a {
   background:
     repeating-linear-gradient(0deg, rgba(15, 26, 46, 0.035) 0 1px, transparent 1px 5px),
     linear-gradient(170deg, #f7f7f3, #e9ebe5);
-  padding: clamp(22px, 3vw, 34px);
+  font-size: 16px;
+  padding: 2.1em;
   border-radius: 3px;
   transform: rotate(-1.4deg);
   box-shadow:
@@ -268,24 +291,24 @@ a {
 .writ-head {
   display: flex;
   justify-content: space-between;
-  font-size: 0.8125rem;
+  font-size: 0.8125em;
   color: var(--ink-3);
-  padding-bottom: 12px;
+  padding-bottom: 0.9em;
   border-bottom: 1px solid var(--rule);
-  margin-bottom: 18px;
+  margin-bottom: 1.3em;
 }
 .writ-head span:first-child {
   font-family: var(--serif);
   font-style: italic;
-  font-size: 1.05rem;
+  font-size: 1.3em;
   color: var(--ink);
 }
 
 .writ-body {
   font-family: var(--serif);
-  font-size: clamp(1.05rem, min(1rem + 0.7vw, 2.9svh), 1.5rem);
+  font-size: 1.42em;
   line-height: 1.7;
-  margin: 0 0 20px;
+  margin: 0 0 0.85em;
 }
 
 /* Blanks: an underline that fills with ink when the chain answers. */
@@ -315,11 +338,11 @@ a {
 }
 
 .writ-meter {
-  font-size: 0.875rem;
+  font-size: 0.875em;
   color: var(--ink-3);
 }
 .writ-meter p {
-  margin: 8px 0 0;
+  margin: 0.6em 0 0;
 }
 .writ-meter strong {
   color: var(--seal);
@@ -348,8 +371,8 @@ a {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 16px;
-  margin-top: 22px;
+  gap: 1em;
+  margin-top: 1.4em;
 }
 .writ-sign {
   display: flex;
@@ -359,23 +382,23 @@ a {
 .writ-sign-line {
   font-family: var(--serif);
   font-style: italic;
-  font-size: 1.05rem;
+  font-size: 1.05em;
   min-width: 14ch;
   min-height: 1.6em;
   border-bottom: 1px solid var(--ink-3);
   color: var(--ink-2);
 }
 .writ-sign-label {
-  font-size: 0.75rem;
+  font-size: 0.75em;
   color: var(--ink-3);
-  margin-top: 4px;
+  margin-top: 0.3em;
 }
 
 .seal {
-  width: 92px;
-  height: 92px;
+  width: 5.75em;
+  height: 5.75em;
   flex: none;
-  margin: -8px -6px -10px 0;
+  margin: -0.5em -0.4em -0.6em 0;
   opacity: 0;
   filter: drop-shadow(0 3px 3px rgba(40, 5, 12, 0.35));
 }
@@ -405,6 +428,12 @@ a {
   font-size: 34px;
   fill: #f1d9dd;
   opacity: 0.9;
+}
+
+/* In the hero the card scales with the stage, so it always fits. */
+.hero .writ {
+  font-size: clamp(9.5px, min(1.2cqw, 3.15cqh), 17px);
+  width: 29em;
 }
 
 /* -------------------------------------------------------------- Sections */
@@ -859,21 +888,43 @@ a.chip:hover {
   text-underline-offset: 4px;
 }
 .footer-mark {
-  font-size: clamp(5rem, 25.5vw, 30rem);
+  width: calc(100% - 2 * var(--side));
   color: var(--ink);
   margin-top: clamp(40px, 6vw, 80px);
-  padding-bottom: clamp(10px, 1.6vw, 24px);
 }
 
 /* ------------------------------------------------------------ Responsive */
 
 @media (max-width: 900px) {
+  /* Stacked: the hero grows with its content; sizes follow the width. */
+  .hero {
+    height: auto;
+  }
+  .hero-stage {
+    container-type: inline-size;
+  }
+  .hero .wordmark {
+    width: calc(100% - 2 * var(--side));
+  }
   .hero-body {
     grid-template-columns: 1fr;
     align-items: start;
+    gap: 36px;
+    padding-block: 24px 48px;
   }
-  .writ {
-    max-width: 500px;
+  .hero-copy h1 {
+    font-size: clamp(2.4rem, 9cqw, 4.2rem);
+  }
+  .hero-copy p {
+    font-size: clamp(1rem, 2.6cqw, 1.25rem);
+  }
+  .btn {
+    min-height: 46px;
+    font-size: 0.9rem;
+  }
+  .hero .writ {
+    font-size: clamp(12.5px, 2.6cqw, 16px);
+    width: min(29em, 100%);
   }
   .clauses-grid,
   .live-grid,

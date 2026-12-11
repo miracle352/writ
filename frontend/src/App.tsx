@@ -3,6 +3,7 @@ import { useAccount } from "./useAccount";
 import { WritDoc } from "./components/WritDoc";
 import { Clauses, Developers, Lifecycle, Live, Uses } from "./components/Sections";
 import { REPO_URL } from "./lib/deployment";
+import { Wordmark } from "./components/Wordmark";
 
 function HeroVideo() {
   const ref = useRef<HTMLVideoElement>(null);
@@ -64,28 +65,28 @@ export default function App() {
           </div>
         </nav>
 
-        <div className="hero-body">
-          <div className="hero-copy">
-            <h1>Give someone a budget, not your keys.</h1>
-            <p>
-              Writ adds spending permissions to a Cardano smart wallet. You decide who can spend, how
-              much, how often, to whom and until when. The chain enforces it.
-            </p>
-            <div className="actions">
-              <a className="btn btn-light" href="/app">
-                Open the app
-              </a>
-              <a className="btn btn-ghost" href="#how">
-                See how a grant works
-              </a>
+        <div className="hero-stage">
+          <div className="hero-body">
+            <div className="hero-copy">
+              <h1>Give someone a budget, not your keys.</h1>
+              <p>
+                Writ adds spending permissions to a Cardano smart wallet. You decide who can spend, how
+                much, how often, to whom and until when. The chain enforces it.
+              </p>
+              <div className="actions">
+                <a className="btn btn-light" href="/app">
+                  Open the app
+                </a>
+                <a className="btn btn-ghost" href="#how">
+                  See how a grant works
+                </a>
+              </div>
             </div>
+            <WritDoc load={load} onRetry={refresh} />
           </div>
-          <WritDoc load={load} onRetry={refresh} />
         </div>
 
-        <div className="wordmark" aria-hidden>
-          WRIT
-        </div>
+        <Wordmark className="wordmark" />
       </header>
 
       <main id="main">
@@ -123,9 +124,7 @@ export default function App() {
             </li>
           </ul>
         </div>
-        <div className="footer-mark" aria-hidden>
-          WRIT
-        </div>
+        <Wordmark className="wordmark footer-mark" />
       </footer>
     </>
   );
