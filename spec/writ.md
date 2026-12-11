@@ -175,7 +175,7 @@ Nothing else is restricted: the owner may spend freely and rewrite the state
 | Freeze / unfreeze | owner         | Zero-outflow `Spend` (`AsOwner`) setting `frozen`. Instant. |
 | Deposit           | anyone        | Smart Wallet `Deposit` (Writ is not involved). |
 | Owner spend       | owner         | `Spend` (`AsOwner`). |
-| Close             | admin         | Smart Wallet `Close`; Writ unregisters and its deposit is refunded. |
+| Close             | admin         | One transaction: Smart Wallet `Close` (NFT burned; Writ unregisters, which its `publish` handler allows because the wallet input is spent and not continued), Settings `Close`, and the reference-script outputs spent back. Funds and all deposits return to the owner; every grant ends. |
 | Publish reference scripts | owner | Off-chain only, no validator involved: the wallet and Writ scripts go into outputs at a native-script address that only the owner key unlocks (`sig(owner)`). Spends then reference them instead of carrying them. Reclaiming spends those outputs back to the owner. Writ's rules don't depend on how a script is provided. |
 | Keeper pull       | grant holder  | An ordinary Pull, made by an off-chain keeper once per period: nothing is pulled if the grant was already charged in the current period, or has expired. The chain enforces the same rules as for any pull. |
 

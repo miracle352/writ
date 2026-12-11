@@ -15,6 +15,7 @@ import { readTxs } from "../lib/koios";
 import {
   accountId,
   deploymentToJson,
+  forgetAccount,
   loadAccounts,
   saveAccount,
   type SavedAccount,
@@ -102,21 +103,23 @@ export default function AppShell() {
   const isOwner = Boolean(wallet && view?.state.owners.includes(wallet.keyHash));
   const yourGrant = wallet ? view?.state.grants.find((g) => g.key === wallet.keyHash) : undefined;
   const ada0 = view?.balance.find((a) => a.unit === "lovelace")?.quantity ?? "0";
+  const [confirmClose, setConfirmClose] = useState(false);
   const otherAssets = view?.balance.filter((a) => a.unit !== "lovelace") ?? [];
   /** What the owner can pay out: ADA and every token the account holds. */
   const units = ["lovelace", ...otherAssets.map((a) => a.unit)];
   const facts = (() => {
-    const allowed = new Map<string, bigint>([["lovelace", 0n]]);
-    const spent = new Map<string, bigint>([["lovelace", 0n]]);
+    const allowed = new Map<string, bigint>();
+    const spent = new Map<string, bigint>();
     const now = Date.now();
     for (const { grant } of view?.state.grants ?? []) {
       grant.limits.forEach((l, i) => {
         const u = unitOf(l);
         allowed.set(u, (allowed.get(u) ?? 0n) + l.amount);
-        if (grant.periodEnd > now) spent.set(u, (spent.get(u) ?? 0n) + (grant.spent[i] ?? 0n));
+        spent.set(u, (spent.get(u) ?? 0n) + (grant.periodEnd > now ? (grant.spent[i] ?? 0n) : 0n));
       });
     }
-    const list = (m: Map<string, bigint>) => listAmounts([...m].map(([unit, qty]) => ({ unit, qty })));
+    const list = (m: Map<string, bigint>) =>
+      m.size === 0 ? "0 ADA" : listAmounts([...m].map(([unit, qty]) => ({ unit, qty })));
     return { allowed: list(allowed), spent: list(spent) };
   })();
 
@@ -350,6 +353,41 @@ export default function AppShell() {
                     act(() => run(`Pay ${fmt(v, unit)} ${ticker(unit)}`, () => account!.ownerPay(to!, [{ unit, quantity: v.toString() }])))
                   }
                 />
+              </section>
+            )}
+
+            {isOwner && view && !saved.demo && (
+              <section className="panel">
+                <h2>Close the account</h2>
+                <p className="muted small">
+                  One transaction ends every grant and sends everything back to your wallet: the funds and every
+                  deposit. It can't be undone.
+                </p>
+                {confirmClose ? (
+                  <div className="actions-row">
+                    <button
+                      className="btn-seal"
+                      disabled={busy}
+                      onClick={() =>
+                        act(async () => {
+                          await run("Close the account", () => account!.close());
+                          setConfirmClose(false);
+                          setAccounts(forgetAccount(saved.id));
+                          setSelected("demo");
+                        })
+                      }
+                    >
+                      Yes, close it for good
+                    </button>
+                    <button className="btn-line" disabled={busy} onClick={() => setConfirmClose(false)}>
+                      Keep it
+                    </button>
+                  </div>
+                ) : (
+                  <button className="btn-line" disabled={busy} onClick={() => setConfirmClose(true)}>
+                    Close the account
+                  </button>
+                )}
               </section>
             )}
 

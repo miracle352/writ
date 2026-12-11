@@ -78,6 +78,11 @@ keeper seconds="60" file="writ-account.json": _install
 publish-refs: _install
     npx tsx src/cli.ts publish-refs
 
+# Owner closes an account for good: one transaction ends every grant and
+# returns the funds and all deposits (Settings, Writ, reference scripts).
+close file="writ-account.json": _install
+    npx tsx src/cli.ts close {{file}}
+
 # Owner takes the reference-script deposits back.
 reclaim-refs: _install
     npx tsx src/cli.ts reclaim-refs

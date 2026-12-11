@@ -44,6 +44,7 @@ import {
 import {
   addressToData,
   applyParts,
+  closeParts,
   credentialToData,
   launchParts,
   proposalTiming,
@@ -59,6 +60,7 @@ import {
   walletConfigToData,
   walletDatumToData,
   walletDepositParts,
+  walletCloseParts,
   walletMintParts,
   walletSpendRedeemer,
 } from "@contracts-library/meshjs";
@@ -671,6 +673,31 @@ export class WritAccount {
     }
     const holding = (hash: string) => utxos.find((u) => u.output.scriptHash === hash && u.output.scriptRef);
     return { wallet: holding(this.scripts.walletHash), writ: holding(this.scripts.writHash) };
+  }
+
+  // --- Close -------------------------------------------------------------------
+
+  /**
+   * Owner closes the account in one transaction: burns the wallet NFT and
+   * unregisters Writ (Smart Wallet Close), closes the Settings instance, and
+   * takes back the reference-script deposits. Everything the wallet held, and
+   * every deposit, goes back to the owner's wallet. Every grant ends with it.
+   */
+  async close(): Promise<BuiltTx> {
+    const v = await this.view();
+    const owner = keyCred(this.deployment.owner);
+    const held = [v.refs.wallet, v.refs.writ].filter((x): x is UTxO => Boolean(x));
+    return this.build([
+      ...walletCloseParts({
+        script: this.scripts.wallet,
+        walletTokenName: WALLET_TOKEN_NAME,
+        walletUtxo: v.walletUtxo,
+        admin: owner,
+        deregisterScripts: [this.scripts.writ],
+      }),
+      ...closeParts({ script: this.scripts.settings, settingsUtxo: v.settingsUtxo, applyAuth: owner }),
+      ...held.map((utxo) => spend.native({ utxo, script: this.scripts.refHolder.scriptCbor })),
+    ] as PartEntry[]);
   }
 
   // --- Reference scripts --------------------------------------------------------

@@ -228,6 +228,32 @@ const DAY = 86_400_000;
     const usdLeft = (await account.view()).balance.find((a) => a.unit === TEST_DOLLAR_UNIT)?.quantity;
     expect(usdLeft).toBe("30000000");
 
+    step('7d. Close the account');
+    // 7d. One transaction closes everything and refunds the owner: the
+    // wallet's funds (tUSD included), Writ's stake deposit, Settings, and the
+    // reference-script deposits.
+    await submit(provider, (await account.publishReferenceScripts())!);
+    const before = await account.view();
+    const held = BigInt(before.balance.find((a) => a.unit === "lovelace")!.quantity);
+    const ownerAddress = await owner.getChangeAddress();
+    const ownerLovelace = async () =>
+      (await provider.fetchAddressUTxOs(ownerAddress)).reduce(
+        (n, u) => n + BigInt(u.output.amount.find((a) => a.unit === "lovelace")?.quantity ?? "0"),
+        0n,
+      );
+    const ownerBefore = await ownerLovelace();
+    await submit(provider, await account.close());
+    await expect(account.view()).rejects.toThrow(/not found/);
+    expect(await provider.fetchAddressUTxOs(account.scripts.refHolder.address)).toEqual([]);
+    // Back: the wallet's ADA plus the deposits (~51 ADA of scripts, 2 ADA stake,
+    // 5 ADA Settings), less the network fee.
+    expect((await ownerLovelace()) - ownerBefore).toBeGreaterThan(held + 50n * ADA);
+    const ownerUsd = (await provider.fetchAddressUTxOs(ownerAddress))
+      .flatMap((u) => u.output.amount)
+      .filter((a) => a.unit === TEST_DOLLAR_UNIT)
+      .reduce((n, a) => n + BigInt(a.quantity), 0n);
+    expect(ownerUsd).toBe(90_000_000n);
+
     step('8. Checkout: an account that starts with a grant');
     // One flow for a new customer: the merchant is a signer from the start and
     // the grant is in the initial state, so there's no propose/apply wait.

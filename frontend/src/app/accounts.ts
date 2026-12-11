@@ -85,4 +85,20 @@ export function saveAccount(a: SavedAccount): SavedAccount[] {
   return [DEMO_ACCOUNT, ...list];
 }
 
+/** Forget an account in this browser (after closing it). */
+export function forgetAccount(id: string): SavedAccount[] {
+  const list = loadAccounts().filter((x) => !x.demo && x.id !== id);
+  try {
+    const stored: Stored[] = list.map((x) => ({
+      id: x.id,
+      name: x.name,
+      deployment: { ...x.deployment, actionFee: x.deployment.actionFee.toString() },
+    }));
+    localStorage.setItem(STORE, JSON.stringify(stored));
+  } catch {
+    // Storage blocked: nothing was saved anyway.
+  }
+  return [DEMO_ACCOUNT, ...list];
+}
+
 export const accountId = (d: WritDeployment) => `${d.walletSeed.txHash.slice(0, 10)}-${d.walletSeed.outputIndex}`;

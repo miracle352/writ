@@ -178,7 +178,8 @@ What `just test` covers:
   publishes reference scripts and the merchant pulls through them (under
   2 KB, the thief still refused), then the owner takes the deposit back. A
   grant in tUSD: pulled in tUSD, over budget and ADA refused. The owner
-  revokes and pays out freely, and a checkout account starts with its grant.
+  closes the account in one transaction and gets everything back, tUSD and
+  deposits included. A checkout account starts with its grant.
 - **CI** runs all of it on every push, devnet included (the badge above).
 - **Website tests** (`frontend/src/lib/writState.test.ts`): decoding the real
   preprod wallet datum into the grant the site shows.
@@ -201,7 +202,9 @@ the Writ SDK:
   when. A key that isn't a signer yet is added first (propose, wait, apply),
   so the app walks you through three signatures.
 - **Pull** from a grant your key holds, **freeze** or **unfreeze** the
-  account, **revoke** a grant, **pay out**, or **add funds**.
+  account, **revoke** a grant, **pay out**, or **add funds** (ADA or tUSD).
+- **Close** the account: one transaction ends every grant and returns the
+  funds and every deposit (Settings, Writ's stake deposit, reference scripts).
 - **Open** someone else's account from its details (public chain data).
 
 The checkout at `/pay` is "Subscribe with Writ". A merchant fills in their
@@ -280,6 +283,8 @@ Subscriptions and checkout:
 | ...and again at the next one | `b09125fd02748a16150e6763c9790f7a963eb45e38d8bb3c068198f99bc542fd` |
 | Checkout in tUSD: account created with the grant and 15 tUSD, one transaction | `0dda9de7c7b222231ad75262cf6a84dea849f03658b60f718014f9fd72b2f083` |
 | Keeper collects the first 5 tUSD from it | `ca33d8c53fa60373318504a58ca3a984af78696776107399762411e41de50f96` |
+| Owner closes it from the app: 3 ADA, 10 tUSD and every deposit back, one transaction | `dd29e7300f957024d3d4737abc1f18b01e1af34a921dedaee02352d906459a2c` |
+| Owner closes the keeper demo account from the CLI (`just close keeper-demo.json`) | `6139dcab02c524c46f6723dce5439c63b3b6bfbb3a33b0184968cc0165723114` |
 
 ## Use it from the command line
 
@@ -297,6 +302,7 @@ just pull <merchant address> 8      # merchant: pull within the grant
 just status                         # balance, signers, what each grant has left
 just freeze | just unfreeze | just revoke <key hash>
 just publish-refs | just reclaim-refs  # owner: cheap pulls, deposit back
+just close                          # owner: end every grant, get everything back
 just mint-tusd 100                  # preprod test dollars, for token grants
 ```
 

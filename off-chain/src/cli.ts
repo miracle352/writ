@@ -165,6 +165,16 @@ const commands: Record<string, (args: string[]) => Promise<void>> = {
     console.log(`Held at ${a.scripts.refHolder.address} (only the owner can unlock it).`);
   },
 
+  /** close [file]: owner closes the account for good; funds and deposits come back. */
+  async close([file = ACCOUNT_FILE]) {
+    const s = await setup();
+    const deployment = loadDeployment(file);
+    if (!deployment) die(`No ${file}.`);
+    const a = new WritAccount({ provider: s.provider, network: s.network, wallet: s.wallet, deployment });
+    await send(s.provider, "close", await a.close());
+    console.log("Closed. The wallet's funds and every deposit are back in your wallet.");
+  },
+
   /** reclaim-refs: owner takes the reference-script deposits back. */
   async "reclaim-refs"() {
     const { account: a, provider } = await account();
