@@ -7,7 +7,7 @@ import {
   WritAccount,
 } from "writ-off-chain";
 import { ada, ago, short } from "../lib/format";
-import { addressUrl, txUrl } from "../lib/deployment";
+import { addressUrl, txLabel, txUrl } from "../lib/deployment";
 import { readTxs } from "../lib/koios";
 import {
   accountId,
@@ -98,6 +98,19 @@ export default function AppShell() {
   const yourGrant = wallet ? view?.state.grants.find((g) => g.key === wallet.keyHash) : undefined;
   const ada0 = view?.balance.find((a) => a.unit === "lovelace")?.quantity ?? "0";
   const otherAssets = view?.balance.filter((a) => a.unit !== "lovelace") ?? [];
+  const facts = (() => {
+    let allowed = 0n;
+    let spent = 0n;
+    const now = Date.now();
+    for (const { grant } of view?.state.grants ?? []) {
+      grant.limits.forEach((l, i) => {
+        if (l.policy !== "") return;
+        allowed += l.amount;
+        if (grant.periodEnd > now) spent += grant.spent[i] ?? 0n;
+      });
+    }
+    return { allowed, spent };
+  })();
 
   /** Run an action, asking for a wallet first if none is connected. */
   const act = (fn: () => Promise<unknown>) => {
@@ -169,23 +182,26 @@ export default function AppShell() {
         )}
 
         <section className="summary">
-          <div>
+          <div className="summary-main">
             <p className="summary-name">{saved.name}</p>
             <p className="summary-balance">
               {view ? ada(BigInt(ada0)) : "–"} <span>ADA</span>
             </p>
-            {otherAssets.length > 0 && <p className="muted">and {otherAssets.length} other tokens</p>}
+            {otherAssets.length > 0 && <p className="muted small">and {otherAssets.length} other tokens</p>}
           </div>
-          <div className="summary-side">
-            <p className={`state ${view?.state.frozen ? "is-frozen" : ""}`}>
+          <div className="summary-status">
+            <span
+              className={`status-chip ${!view ? "is-wait" : view.state.frozen ? "is-frozen" : "is-open"}`}
+              role="status"
+            >
               {!view && load.status !== "error"
-                ? "Reading the account…"
+                ? "Reading the account"
                 : view
                   ? view.state.frozen
-                    ? "Frozen: no grant can be used"
+                    ? "Frozen"
                     : "Open"
                   : "Not found"}
-            </p>
+            </span>
             <p className="role">
               {!wallet
                 ? "Connect a wallet to act on this account."
@@ -195,12 +211,29 @@ export default function AppShell() {
                     ? "You hold a grant on this account."
                     : "You're viewing this account. Only its owner can change it."}
             </p>
-            {saved.demo && wallet && !isOwner && !yourGrant && (
-              <button className="btn-ink" onClick={() => setDialog("create")}>
-                Create your own account
-              </button>
-            )}
           </div>
+          <dl className="facts">
+            <div>
+              <dt>Grants</dt>
+              <dd>{view ? view.state.grants.length : "–"}</dd>
+            </div>
+            <div>
+              <dt>Allowed per period</dt>
+              <dd>{view ? `${ada(facts.allowed)} ADA` : "–"}</dd>
+            </div>
+            <div>
+              <dt>Spent this period</dt>
+              <dd>{view ? `${ada(facts.spent)} ADA` : "–"}</dd>
+            </div>
+            <div>
+              <dt>Signers</dt>
+              <dd>{view ? view.members.length : "–"}</dd>
+            </div>
+            <div>
+              <dt>Fee per pull</dt>
+              <dd>{ada(saved.deployment.actionFee)} ADA</dd>
+            </div>
+          </dl>
         </section>
 
         {load.status === "error" && (
@@ -218,9 +251,11 @@ export default function AppShell() {
             {view && view.state.grants.length === 0 && (
               <p className="muted">No grants yet. {isOwner ? "Write the first one below." : ""}</p>
             )}
-            {view?.state.grants.map(({ key, grant }) => (
+            {view?.state.grants.map(({ key, grant }, i) => (
               <GrantCard
                 key={key}
+                n={i + 1}
+                frozen={view.state.frozen}
                 keyHash={key}
                 grant={grant}
                 isYou={wallet?.keyHash === key}
@@ -232,6 +267,43 @@ export default function AppShell() {
                 }
               />
             ))}
+
+            {!isOwner && !yourGrant && (
+              <div className="invite">
+                <h3>Try it with your own wallet</h3>
+                <ol>
+                  <li className={wallet ? "is-done" : ""}>
+                    <span>
+                      <strong>Connect</strong> a preprod wallet such as Eternl or Lace, with some test ADA.
+                    </span>
+                  </li>
+                  <li>
+                    <span>
+                      <strong>Create an account.</strong> Two signatures, and you're its owner.
+                    </span>
+                  </li>
+                  <li>
+                    <span>
+                      <strong>Write a grant</strong> to another key: a second account in your wallet, a friend, or a
+                      shop.
+                    </span>
+                  </li>
+                </ol>
+                <div className="invite-actions">
+                  {!wallet && (
+                    <button className="btn-ink" onClick={() => setDialog("wallet")}>
+                      Connect wallet
+                    </button>
+                  )}
+                  <button className={wallet ? "btn-ink" : "btn-line"} onClick={() => setDialog("create")}>
+                    Create an account
+                  </button>
+                  <a className="btn-line" href="/pay">
+                    Make a subscription link
+                  </a>
+                </div>
+              </div>
+            )}
 
             {isOwner && wallet && (
               <div className="subpanel">
@@ -298,8 +370,11 @@ export default function AppShell() {
                 {txs.slice(0, 8).map((t) => (
                   <li key={t.hash}>
                     <a href={txUrl(t.hash)} target="_blank" rel="noreferrer">
-                      <span className="hash">{t.hash.slice(0, 10)}</span>
-                      <span className="muted">{ago(t.time)}</span>
+                      <span className="act-label">{txLabel(t.hash)}</span>
+                      <span className="act-meta">
+                        <span className="hash">{t.hash.slice(0, 8)}</span>
+                        <span>{ago(t.time)}</span>
+                      </span>
                     </a>
                   </li>
                 ))}

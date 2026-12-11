@@ -35,6 +35,8 @@ function checkAddress(a: string): string {
 /* -------------------------------------------------------------- Grant card */
 
 export function GrantCard({
+  n,
+  frozen,
   keyHash,
   grant,
   isYou,
@@ -43,6 +45,8 @@ export function GrantCard({
   onRevoke,
   onPull,
 }: {
+  n: number;
+  frozen: boolean;
   keyHash: string;
   grant: Grant;
   isYou: boolean;
@@ -64,23 +68,30 @@ export function GrantCard({
 
   return (
     <article className={`grant ${isYou ? "is-you" : ""}`}>
+      <header className="grant-head">
+        <span className="grant-no">Grant no. {n}</span>
+        <span className="grant-head-right">
+          {isYou && <span className="tag">your key</span>}
+          <span className={`status-chip small ${expired ? "is-wait" : frozen ? "is-frozen" : "is-open"}`}>
+            {expired ? "Expired" : frozen ? "Frozen" : "Active"}
+          </span>
+        </span>
+      </header>
       <p className="grant-sentence">
-        <span className="hash">{short(keyHash, 8, 6)}</span>
-        {isYou && <span className="tag">your key</span>} may spend up to <strong>{ada(limit)} ADA</strong> every{" "}
-        {days(grant.period)} days, only to{" "}
-        {grant.recipients.length === 1 ? (
-          <span className="hash">{short(grant.recipients[0], 12, 6)}</span>
-        ) : (
-          <>{grant.recipients.length} addresses</>
-        )}
-        , until {date(grant.validUntil)}.
+        The key <span className="fill hash-fill">{short(keyHash, 8, 6)}</span> may spend up to{" "}
+        <span className="fill">{ada(limit)} ADA</span> every <span className="fill">{days(grant.period)} days</span>, only
+        to{" "}
+        <span className="fill hash-fill">
+          {grant.recipients.length === 1 ? short(grant.recipients[0], 12, 6) : `${grant.recipients.length} addresses`}
+        </span>
+        , until <span className="fill">{date(grant.validUntil)}</span>.
       </p>
       <div className="meter" role="img" aria-label={`${ada(spent)} of ${ada(limit)} ADA spent`}>
         <div className="meter-fill" style={{ width: `${pct}%` }} />
       </div>
       <p className="grant-status">
         {expired ? (
-          "Expired."
+          "This grant has expired."
         ) : (
           <>
             <strong>{ada(left)} ADA left</strong> this period
@@ -109,7 +120,10 @@ export function GrantCard({
             >
               <label>
                 <span>Pull</span>
-                <input className="field" inputMode="decimal" placeholder="ADA" value={amount} onChange={(e) => setAmount(e.target.value)} />
+                <span className="suffix-field">
+                  <input className="field num" inputMode="decimal" placeholder="0" value={amount} onChange={(e) => setAmount(e.target.value)} />
+                  <span aria-hidden="true">ADA</span>
+                </span>
               </label>
               {grant.recipients.length > 1 && (
                 <label>
@@ -288,7 +302,10 @@ export function AmountForm({
     >
       <label>
         <span>{label}</span>
-        <input className="field num" inputMode="decimal" placeholder="ADA" value={amount} onChange={(e) => setAmount(e.target.value)} />
+        <span className="suffix-field">
+          <input className="field num" inputMode="decimal" placeholder="0" value={amount} onChange={(e) => setAmount(e.target.value)} />
+          <span aria-hidden="true">ADA</span>
+        </span>
       </label>
       {withAddress && (
         <label className="grow">
