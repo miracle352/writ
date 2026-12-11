@@ -1,0 +1,78 @@
+# `just build` and `just test` on a clean machine, the way the hackathon's bot
+# runs them. Based on cardano-init's own devnet-smoke workflow.
+# CARDANO_INIT_REQUIRE_DEVNET=1 turns the devnet's graceful skip into a
+# failure, so a green run proves the end-to-end tests really ran on a devnet.
+
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: just build && just test (with devnet)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Install just
+        uses: extractions/setup-just@v4
+
+      # @contracts-library/meshjs needs Node 22+.
+      - name: Install Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      # yaci-cli and yaci-store are JVM services.
+      - name: Install JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install Aiken
+        uses: aiken-lang/setup-aiken@v1
+        with:
+          # Same version as on-chain/aiken.toml.
+          version: v1.1.24
+
+      - name: Install yaci-devkit
+        id: yaci
+        run: |
+          npm install -g @bloxbean/yaci-devkit@0.12.0
+          echo "version=0.12.0" >> "$GITHUB_OUTPUT"
+
+      # Downloads only (never clusters, config or PID files).
+      - name: Cache yaci-cli downloads
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.yaci-cli/cardano-node
+            ~/.yaci-cli/components
+          key: yaci-downloads-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.yaci.outputs.version }}
+
+      - name: just build
+        run: just build
+
+      - name: just test
+        env:
+          CARDANO_INIT_REQUIRE_DEVNET: "1"
+        run: just test
+
+      - name: Devnet log (on failure)
+        if: failure()
+        run: tail -n 200 devnet/.yaci-devnet.log || true
