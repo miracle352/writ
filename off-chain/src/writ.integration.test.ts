@@ -169,6 +169,24 @@ const DAY = 86_400_000;
     await submit(provider, await asMerchant.pull(merchantKey, merchantAddress, lovelace(2n * ADA)));
     expect((await account.view()).state.grants[0]!.grant.spent).toEqual([10n * ADA]);
 
+    step('5b. Reference scripts');
+    // 5b. The owner publishes the scripts once; a pull then points at them
+    // instead of carrying ~11 KB of scripts, and the rules still hold.
+    const bigPull = await asMerchant.pull(merchantKey, merchantAddress, lovelace(1n * ADA));
+    await submit(provider, (await account.publishReferenceScripts())!);
+    const refsView = await account.view();
+    expect(refsView.refs.wallet).toBeDefined();
+    expect(refsView.refs.writ).toBeDefined();
+    expect(await account.publishReferenceScripts()).toBeNull();
+    const smallPull = await asMerchant.pull(merchantKey, merchantAddress, lovelace(1n * ADA));
+    expect(smallPull.tx.length / 2).toBeLessThan(2_000);
+    expect(smallPull.fee).toBeLessThan(bigPull.fee);
+    await submit(provider, smallPull);
+    expect((await account.view()).state.grants[0]!.grant.spent).toEqual([11n * ADA]);
+    await expect(
+      asMerchant.pull(merchantKey, await thief.getChangeAddress(), lovelace(1n * ADA)).then((b) => submit(provider, b)),
+    ).rejects.toThrow();
+
     step('6. Revoke');
     // 6. Revoke: the key is still a Settings member, but Writ refuses it.
     await submit(provider, await account.revoke(merchantKey));
@@ -180,6 +198,12 @@ const DAY = 86_400_000;
     const final = await account.view();
     const left = BigInt(final.balance.find((a) => a.unit === "lovelace")!.quantity);
     expect(left).toBeLessThan(65n * ADA);
+
+    step('7b. Reclaim the reference scripts');
+    // 7b. The owner takes the deposits back; spends carry the scripts again.
+    await submit(provider, (await account.reclaimReferenceScripts())!);
+    expect((await account.view()).refs).toEqual({ wallet: undefined, writ: undefined });
+    await submit(provider, await account.ownerPay(merchantAddress, lovelace(1n * ADA)));
 
     step('8. Checkout: an account that starts with a grant');
     // One flow for a new customer: the merchant is a signer from the start and

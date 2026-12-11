@@ -153,6 +153,23 @@ const commands: Record<string, (args: string[]) => Promise<void>> = {
     await send(provider, "unfreeze", await a.setFrozen(false));
   },
 
+  /** publish-refs: owner puts the account's scripts on chain once, so every spend is ~11 KB smaller. */
+  async "publish-refs"() {
+    const { account: a, provider } = await account();
+    const built = await a.publishReferenceScripts();
+    if (!built) return console.log("Reference scripts are already published.");
+    await send(provider, "publish-refs", built);
+    console.log(`Held at ${a.scripts.refHolder.address} (only the owner can unlock it).`);
+  },
+
+  /** reclaim-refs: owner takes the reference-script deposits back. */
+  async "reclaim-refs"() {
+    const { account: a, provider } = await account();
+    const built = await a.reclaimReferenceScripts();
+    if (!built) return console.log("No reference scripts to reclaim.");
+    await send(provider, "reclaim-refs", built);
+  },
+
   /** pay <address> <ada>: owner pays out. */
   async pay([to, amount]) {
     if (!to || !amount) die("usage: pay <address> <ada>");

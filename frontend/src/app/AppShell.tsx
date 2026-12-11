@@ -342,6 +342,57 @@ export default function AppShell() {
               </section>
             )}
 
+            {isOwner && view && (
+              <section className="panel">
+                <h2>Cheaper pulls</h2>
+                {view.refs.wallet && view.refs.writ ? (
+                  <>
+                    <p className="muted small">
+                      The account's scripts are on chain, so a pull is about 1.3 KB and 0.5 ADA in network fees instead of
+                      12.5 KB and 0.8 ADA. Taking the deposit back makes pulls carry the scripts again.
+                    </p>
+                    <button
+                      className="btn-line"
+                      disabled={busy}
+                      onClick={() =>
+                        act(() =>
+                          run("Take back the script deposit", async () => {
+                            const built = await account!.reclaimReferenceScripts();
+                            if (!built) throw new Error("There is no script deposit to take back.");
+                            return built;
+                          }),
+                        )
+                      }
+                    >
+                      Take back the deposit
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <p className="muted small">
+                      Each pull now carries 11 KB of scripts. Put them on chain once, for a deposit of about 51 ADA that
+                      you can take back, and every pull gets about 90% smaller and 40% cheaper.
+                    </p>
+                    <button
+                      className="btn-ink"
+                      disabled={busy}
+                      onClick={() =>
+                        act(() =>
+                          run("Put the scripts on chain", async () => {
+                            const built = await account!.publishReferenceScripts();
+                            if (!built) throw new Error("The scripts are already on chain.");
+                            return built;
+                          }),
+                        )
+                      }
+                    >
+                      Put the scripts on chain
+                    </button>
+                  </>
+                )}
+              </section>
+            )}
+
             <section className="panel">
               <h2>Add funds</h2>
               <p className="muted small">Anyone can top up the account from their wallet.</p>

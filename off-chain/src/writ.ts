@@ -30,6 +30,7 @@ import {
   type PlutusScript,
   referenceInput,
   resolveScriptHash,
+  serializeNativeScript,
   spend,
   stringToHex,
   toMeshUtxo,
@@ -273,7 +274,20 @@ export function accountScripts(d: WritDeployment, networkId: 0 | 1) {
     walletUnit: walletHash + WALLET_TOKEN_NAME,
     writ,
     writHash: resolveScriptHash(writ.code, writ.version),
+    refHolder: refHolder(d.owner, networkId),
   };
+}
+
+/**
+ * Where an account keeps its reference scripts: a native-script address that
+ * only the owner's key unlocks. The owner's wallet doesn't treat it as its own,
+ * so it won't spend the scripts by accident, and the owner can take the
+ * deposit back with `reclaimReferenceScripts`.
+ */
+export function refHolder(owner: string, networkId: 0 | 1) {
+  const script = { type: "sig" as const, keyHash: owner };
+  const { address, scriptCbor } = serializeNativeScript(script, undefined, networkId);
+  return { script, address: address as string, scriptCbor: scriptCbor as string };
 }
 
 // ---------------------------------------------------------------------------
@@ -375,6 +389,12 @@ export type AccountView = {
   pendingMembers: { members: string[]; applyAfter: number } | null;
   /** Wallet value without the NFT, for display. */
   balance: Asset[];
+  /**
+   * The account's reference scripts, when published. Spends then point at
+   * them instead of carrying the scripts: a pull drops from ~12.5 KB to
+   * ~1.5 KB.
+   */
+  refs: { wallet?: UTxO; writ?: UTxO };
 };
 
 // ---------------------------------------------------------------------------
@@ -571,6 +591,7 @@ export class WritAccount {
     if (!entry) throw new Error("Writ is not installed on this wallet");
     const settingsJson = deserializeDatum<J>(settingsUtxo.output.plutusData!);
     const [current, next, nextApply] = settingsJson.fields ?? [];
+    const refs = await this.findRefs();
     const pendingValue = ctor(next) === 0 ? next!.fields![0]! : null;
     return {
       walletUtxo,
@@ -582,7 +603,50 @@ export class WritAccount {
         ? { members: membersFromJson(pendingValue), applyAfter: Number(int(nextApply!.fields![0])) }
         : null,
       balance: walletUtxo.output.amount.filter((a) => a.unit !== this.scripts.walletUnit),
+      refs,
     };
+  }
+
+  /** Reference scripts at the holder address. A failed lookup means "none". */
+  private async findRefs(): Promise<AccountView["refs"]> {
+    let utxos: UTxO[] = [];
+    try {
+      utxos = await this.input.provider.fetchAddressUTxOs(this.scripts.refHolder.address);
+    } catch {
+      return {};
+    }
+    const holding = (hash: string) => utxos.find((u) => u.output.scriptHash === hash && u.output.scriptRef);
+    return { wallet: holding(this.scripts.walletHash), writ: holding(this.scripts.writHash) };
+  }
+
+  // --- Reference scripts --------------------------------------------------------
+
+  /**
+   * Owner publishes the wallet and Writ scripts as reference scripts (only the
+   * ones not published yet). Costs a refundable deposit of about 25 ADA per
+   * script; every later spend of the account is then ~11 KB smaller.
+   */
+  async publishReferenceScripts(): Promise<BuiltTx | null> {
+    const refs = await this.findRefs();
+    const missing = [
+      !refs.wallet && this.scripts.wallet,
+      !refs.writ && this.scripts.writ,
+    ].filter((x): x is PlutusScript => Boolean(x));
+    if (missing.length === 0) return null;
+    return this.build(
+      missing.map((script) => output({ address: this.scripts.refHolder.address, value: [], scriptRef: script })) as PartEntry[],
+    );
+  }
+
+  /** Owner takes the reference-script deposits back. Spends work as before, only bigger. */
+  async reclaimReferenceScripts(): Promise<BuiltTx | null> {
+    const refs = await this.findRefs();
+    const held = [refs.wallet, refs.writ].filter((x): x is UTxO => Boolean(x));
+    if (held.length === 0) return null;
+    return this.build([
+      guard.pubKey({ keyHash: this.deployment.owner }),
+      ...held.map((utxo) => spend.native({ utxo, script: this.scripts.refHolder.scriptCbor })),
+    ] as PartEntry[]);
   }
 
   // --- Funding ---------------------------------------------------------------
@@ -746,9 +810,17 @@ export class WritAccount {
     const bounded = p.validFrom !== undefined || p.validUntil !== undefined;
     return [
       guard.pubKey({ keyHash: p.signer }),
-      withdrawal.plutus({ script: this.scripts.writ, redeemer: { data: p.redeemer }, amount: 0n }),
+      withdrawal.plutus({
+        script: scriptSource(this.scripts.writ, p.view.refs.writ),
+        redeemer: { data: p.redeemer },
+        amount: 0n,
+      }),
       bounded && validity({ from: p.validFrom, until: p.validUntil }),
-      spend.plutus({ utxo: p.view.walletUtxo, script: this.scripts.wallet, redeemer: { data: walletSpendRedeemer() } }),
+      spend.plutus({
+        utxo: p.view.walletUtxo,
+        script: scriptSource(this.scripts.wallet, p.view.refs.wallet),
+        redeemer: { data: walletSpendRedeemer() },
+      }),
       referenceInput({ utxo: p.view.settingsUtxo }),
       ...p.payouts.map((x) => output({ address: x.address, value: x.amount })),
       output({
@@ -769,4 +841,14 @@ export class WritAccount {
   private build(parts: PartEntry[]): Promise<BuiltTx> {
     return this.builder.build(parts, { payer: this.input.wallet });
   }
+}
+
+/** The script itself, or a pointer to the output that holds it. */
+function scriptSource(script: PlutusScript, ref: UTxO | undefined) {
+  if (!ref) return script;
+  return {
+    reference: ref,
+    scriptHash: resolveScriptHash(script.code, script.version),
+    version: script.version,
+  };
 }

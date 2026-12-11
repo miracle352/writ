@@ -67,6 +67,15 @@ freeze: _install
 unfreeze: _install
     npx tsx src/cli.ts unfreeze
 
+# Owner publishes the account's scripts as reference scripts (refundable
+# deposit, ~25 ADA each); every spend afterwards is ~11 KB smaller.
+publish-refs: _install
+    npx tsx src/cli.ts publish-refs
+
+# Owner takes the reference-script deposits back.
+reclaim-refs: _install
+    npx tsx src/cli.ts reclaim-refs
+
 # Owner pays out freely.
 pay address ada: _install
     npx tsx src/cli.ts pay {{address}} {{ada}}
