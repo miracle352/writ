@@ -23,12 +23,18 @@ const koios = {
 // same as api/chain.ts does on Vercel.
 function chainProxy(mode: string) {
   const env = loadEnv(mode, process.cwd(), "");
+  const key = env.DEMETER_API_KEY?.trim();
   const base =
     env.DEMETER_BLOCKFROST_URL?.trim().replace(/\/+$/, "") ||
-    (env.DEMETER_API_KEY?.trim() ? `https://${env.DEMETER_API_KEY.trim()}.cardano-preprod.blockfrost-m1.dmtr.host` : "");
+    (key ? `https://${key}.cardano-preprod.blockfrost-m1.dmtr.host` : "");
   if (!base) return {};
   return {
-    "/chain": { target: base, changeOrigin: true, rewrite: (path: string) => path.replace(/^\/chain/, "") },
+    "/chain": {
+      target: base,
+      changeOrigin: true,
+      rewrite: (path: string) => path.replace(/^\/chain/, ""),
+      headers: key ? { "dmtr-api-key": key, project_id: key } : undefined,
+    },
   };
 }
 

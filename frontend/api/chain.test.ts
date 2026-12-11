@@ -13,7 +13,13 @@ beforeAll(async () => {
       const body = Buffer.concat(chunks);
       res.writeHead(req.url?.startsWith("/txs/") ? 404 : 200, { "content-type": "application/json" });
       res.end(
-        JSON.stringify({ method: req.method, url: req.url, type: req.headers["content-type"] ?? null, bytes: [...body] }),
+        JSON.stringify({
+          method: req.method,
+          url: req.url,
+          type: req.headers["content-type"] ?? null,
+          key: req.headers["dmtr-api-key"] ?? null,
+          bytes: [...body],
+        }),
       );
     });
   });
@@ -40,7 +46,7 @@ describe("the /chain proxy to Demeter", () => {
   it("forwards a transaction as raw bytes", async () => {
     const cbor = new Uint8Array([0x84, 0xa4, 0x00, 0xff]);
     const res = await call("tx/submit", { method: "POST", headers: { "content-type": "application/cbor" }, body: cbor });
-    expect(await res.json()).toEqual({ method: "POST", url: "/tx/submit", type: "application/cbor", bytes: [0x84, 0xa4, 0x00, 0xff] });
+    expect(await res.json()).toMatchObject({ method: "POST", url: "/tx/submit", type: "application/cbor", bytes: [0x84, 0xa4, 0x00, 0xff] });
   });
 
   it("passes the port's status through", async () => {
@@ -53,6 +59,12 @@ describe("the /chain proxy to Demeter", () => {
       expect((await call(path)).status).toBe(403);
     }
     expect((await call("blocks/latest", { method: "DELETE" })).status).toBe(405);
+  });
+
+  it("sends the key in the auth header when both URL and key are set", async () => {
+    process.env.DEMETER_API_KEY = "dmtr_secret";
+    const res = await call("blocks/latest");
+    expect(await res.json()).toMatchObject({ url: "/blocks/latest", key: "dmtr_secret" });
   });
 
   it("answers 503 when no port is configured, so the app falls back", async () => {

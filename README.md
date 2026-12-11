@@ -159,7 +159,7 @@ uses), with the key kept in Vercel's environment, never in the browser or the
 repo. Without a port the app uses public Koios. Anyone can switch to their own
 Koios token, Demeter port or Blockfrost project ID; those keys are saved in
 their browser only. `frontend/.env.example` lists the settings, including
-`DEMETER_BLOCKFROST_URL` for running locally on your own port.
+`DEMETER_API_KEY` (and optionally `DEMETER_BLOCKFROST_URL`) for running locally on your own port.
 
 Koios doesn't send CORS headers to browsers, so the site calls its own
 `/koios` path and the server forwards it: Vite does this locally, and
