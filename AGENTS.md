@@ -90,7 +90,7 @@ the SDK, and update it in the same change.
   linked from `../off-chain` and read from its built `dist/`, which carries
   the bundled blueprint), never from its source. `frontend/Justfile` builds
   the SDK first. When the blueprint is missing the app says so instead of
-  crashing. Koios has no CORS, so the browser calls `/koios` and Vite or
+  crashing. Keyless Koios sends no CORS headers (by design), so the browser calls `/koios` and Vite or
   `vercel.json` forwards it.
 - The Smart Wallet and Settings validators are **not** in
   `blueprint/plutus.json`: they ship precompiled in `@contracts-library/meshjs`.

@@ -52,12 +52,16 @@ v0.2.0 (Aiken package v0.1.0). Each has a reproduction and what we did about it.
 - **Fix sent upstream:** same pull request,
   [contracts-library#141](https://github.com/input-output-hk/contracts-library/pull/141).
 
-## 4. Koios sends no CORS headers to browsers
+## 4. Keyless Koios can't be read from a browser (by design)
 
 - **Where:** `*.koios.rest` (preprod, preview and mainnet), December 2026.
-- **What:** the preflight answer allows any origin, but the real responses
-  carry no `Access-Control-Allow-Origin`, so a web page can't read them. The
-  same calls work from Node.
-- **Impact:** a static dApp can't use Koios directly from the browser.
-- **Workaround in Writ:** the site calls its own `/koios` path, forwarded by
-  Vite locally and by `frontend/vercel.json` when deployed.
+- **What:** without an API token, the preflight allows any origin but the real
+  responses carry no `Access-Control-Allow-Origin`, so a web page can't read
+  them. The same calls work from Node.
+- **Not a bug:** Koios does this on purpose. Unauthenticated browser requests
+  are blocked for CORS, and requests with a Bearer token get the headers
+  ([koios-artifacts#397](https://github.com/cardano-community/koios-artifacts/issues/397)).
+  We didn't report it again.
+- **What Writ does:** the site calls its own `/koios` path, forwarded by Vite
+  locally and by `frontend/vercel.json` when deployed, so visitors need no
+  token. The hosted site uses Demeter (via `/chain`) by default anyway.

@@ -304,7 +304,8 @@ Koios token, Demeter port or Blockfrost project ID; those keys are saved in
 their browser only. `frontend/.env.example` lists the settings, including
 `DEMETER_API_KEY` (and optionally `DEMETER_BLOCKFROST_URL`) for running locally on your own port.
 
-Koios doesn't send CORS headers to browsers, so the site calls its own
+Keyless Koios doesn't send CORS headers to browsers (by design; a token
+would), so the site calls its own
 `/koios` path and the server forwards it: Vite does this locally, and
 `frontend/vercel.json` does it when deployed.
 
