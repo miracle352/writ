@@ -2177,3 +2177,354 @@ textarea.field {
   min-width: 0;
   flex: 1;
 }
+
+/* ================================================================ Motion */
+/* Scroll-driven, no library: lib/motion.ts sets the variables and classes.
+   Under prefers-reduced-motion none of the classes below are set. */
+
+/* Hero: the footage sinks and the writ lifts off the desk as you scroll. */
+.hero-video {
+  transform: translateY(calc(var(--hero-p, 0) * 14%)) scale(calc(1 + var(--hero-p, 0) * 0.1));
+  will-change: transform;
+}
+.hero .writ {
+  translate: 0 calc(var(--hero-p, 0) * -90px);
+  rotate: calc(var(--hero-p, 0) * -2.5deg);
+}
+.hero-copy {
+  translate: 0 calc(var(--hero-p, 0) * -40px);
+  opacity: calc(1 - var(--hero-p, 0) * 0.8);
+}
+.hero .wordmark {
+  translate: 0 calc(var(--hero-p, 0) * 40px);
+}
+
+/* Clauses: pinned while the pen writes the grant, word by word. */
+.clauses.is-scrub {
+  height: 360vh;
+  padding-block: 0;
+}
+.is-scrub .clauses-pin {
+  position: sticky;
+  top: 0;
+  min-height: 100svh;
+  display: flex;
+  align-items: center;
+  padding-block: clamp(40px, 6vh, 88px);
+}
+.is-scrub .clauses-pin > .wrap {
+  width: var(--wrap);
+}
+.clauses-sheet {
+  position: relative;
+}
+.clauses-text {
+  position: relative;
+}
+.is-scrub .clause {
+  color: inherit;
+}
+.is-scrub .w {
+  color: rgba(74, 88, 114, 0.26);
+  transition:
+    color 0.35s ease,
+    text-shadow 0.6s ease;
+}
+.is-scrub .w.is-inked {
+  color: var(--ink-2);
+}
+.is-scrub .clause.is-active .w.is-inked {
+  color: var(--ink);
+}
+/* Wet ink: the newest words carry a faint bleed that dries off. */
+.is-scrub .w.is-inked {
+  text-shadow: 0 0 0 transparent;
+}
+.is-scrub .clause sup {
+  color: var(--rule);
+  display: inline-block;
+  transition:
+    color 0.25s,
+    transform 0.35s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.is-scrub .clause sup.is-inked {
+  color: var(--seal);
+  transform: scale(1.25);
+}
+
+.nib {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0.5em;
+  height: 1em;
+  pointer-events: none;
+  transition:
+    transform 0.16s linear,
+    opacity 0.4s;
+  z-index: 2;
+}
+.nib svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  translate: -50% -96%;
+  rotate: 24deg;
+  transform-origin: 50% 98%;
+  overflow: visible;
+  filter: drop-shadow(1px 3px 2px rgba(15, 26, 46, 0.25));
+}
+.nib svg path:first-child {
+  fill: var(--ink);
+}
+.nib-slit {
+  stroke: var(--paper);
+  stroke-width: 1.2;
+  fill: none;
+}
+.nib-hole {
+  fill: var(--paper);
+}
+.nib[data-idle="true"] {
+  opacity: 0;
+}
+
+.clauses-seal {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: clamp(18px, 3vh, 32px);
+  font-size: 15px;
+  color: var(--ink-2);
+  opacity: 0;
+  transform: translateY(6px);
+  transition:
+    opacity 0.3s,
+    transform 0.3s;
+}
+.clauses-seal .seal {
+  font-size: 11px;
+  opacity: 0;
+  margin: 0;
+  transform: scale(1.8) rotate(-24deg);
+  transition:
+    opacity 0.2s,
+    transform 0.42s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+.clauses-seal span {
+  font-weight: 600;
+}
+.clauses-seal.is-sealed {
+  opacity: 1;
+  transform: none;
+}
+.clauses-seal.is-sealed .seal {
+  opacity: 1;
+  transform: scale(1) rotate(-8deg);
+}
+
+/* A note lights up while its clause is written, and keeps a tick once done. */
+.tick {
+  display: none;
+}
+.is-scrub .tick {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-right: 6px;
+  vertical-align: -2px;
+}
+.tick svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.tick path {
+  fill: none;
+  stroke: var(--seal);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 20;
+  stroke-dashoffset: 20;
+  transition: stroke-dashoffset 0.35s 0.05s ease-out;
+}
+.is-scrub .notes li.is-done .tick path {
+  stroke-dashoffset: 0;
+}
+.is-scrub .notes li {
+  transition:
+    color 0.25s,
+    background-color 0.25s;
+}
+.is-scrub .notes li.is-done:not(.is-active) {
+  color: var(--ink-2);
+}
+.is-scrub .notes li.is-done:not(.is-active) .note-n::after {
+  content: " ✓";
+  font-size: 0.8em;
+}
+
+@media (max-width: 860px) {
+  .clauses.is-scrub {
+    height: 320vh;
+  }
+  .is-scrub .section-lede {
+    display: none;
+  }
+  .is-scrub .clauses-grid {
+    margin-top: 24px;
+    gap: 20px;
+  }
+  .is-scrub .clauses-text {
+    font-size: clamp(1.35rem, 1rem + 2.6vw, 1.9rem);
+  }
+  .is-scrub .notes li:not(.is-active) {
+    display: none;
+  }
+  .is-scrub .notes {
+    min-height: 9.5em;
+  }
+}
+
+/* Lifecycle: an ink line runs across the steps; each number is stamped as
+   the line reaches it. */
+.lifecycle.is-drawn .steps {
+  position: relative;
+  border-top-color: rgba(15, 26, 46, 0.12);
+}
+.lifecycle.is-drawn .steps::before {
+  content: "";
+  position: absolute;
+  top: -2px;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  background: var(--ink);
+  transform-origin: left center;
+  transform: scaleX(var(--p, 0));
+}
+.lifecycle.is-drawn .steps::after {
+  content: "";
+  position: absolute;
+  top: -6px;
+  left: calc(var(--p, 0) * 100%);
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  border-radius: 50%;
+  background: var(--seal);
+  opacity: calc(1 - var(--p, 0) * var(--p, 0));
+}
+.lifecycle.is-drawn .step-n,
+.lifecycle.is-drawn .steps h3,
+.lifecycle.is-drawn .steps p,
+.lifecycle.is-drawn .steps .chip {
+  transition:
+    opacity 0.45s ease,
+    transform 0.45s cubic-bezier(0.3, 1.3, 0.5, 1),
+    color 0.3s;
+}
+.lifecycle.is-drawn .steps li .step-n {
+  color: var(--rule);
+  transform: scale(0.82);
+  transform-origin: left bottom;
+}
+.lifecycle.is-drawn .steps li h3,
+.lifecycle.is-drawn .steps li p,
+.lifecycle.is-drawn .steps li .chip {
+  opacity: 0.35;
+}
+.lifecycle.is-drawn .steps[data-reached="1"] li[data-i="0"] :is(.step-n, h3, p, .chip),
+.lifecycle.is-drawn .steps[data-reached="2"] li:is([data-i="0"], [data-i="1"]) :is(.step-n, h3, p, .chip),
+.lifecycle.is-drawn .steps[data-reached="3"] li:not([data-i="3"]) :is(.step-n, h3, p, .chip),
+.lifecycle.is-drawn .steps[data-reached="4"] li :is(.step-n, h3, p, .chip),
+.lifecycle.is-drawn .steps[data-reached="5"] li :is(.step-n, h3, p, .chip) {
+  opacity: 1;
+  transform: none;
+}
+.lifecycle.is-drawn .steps[data-reached="1"] li[data-i="0"] .step-n,
+.lifecycle.is-drawn .steps[data-reached="2"] li:is([data-i="0"], [data-i="1"]) .step-n,
+.lifecycle.is-drawn .steps[data-reached="3"] li:not([data-i="3"]) .step-n,
+.lifecycle.is-drawn .steps[data-reached="4"] li .step-n,
+.lifecycle.is-drawn .steps[data-reached="5"] li .step-n {
+  color: var(--ink);
+}
+
+/* Live: ledger entries are written in, one after another. */
+@media (prefers-reduced-motion: no-preference) {
+  .live .txs li {
+    opacity: 0;
+  }
+  .live.is-seen .txs li {
+    animation: entry-in 0.5s calc(0.25s + var(--i, 0) * 70ms) cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .live .row .leader {
+    transform-origin: left center;
+    transform: translateY(-5px) scaleX(0);
+  }
+  .live.is-seen .row .leader {
+    transition: transform 0.9s cubic-bezier(0.5, 0, 0.2, 1);
+    transform: translateY(-5px) scaleX(1);
+  }
+  .live.is-seen .row:nth-child(2) .leader { transition-delay: 0.06s; }
+  .live.is-seen .row:nth-child(3) .leader { transition-delay: 0.12s; }
+  .live.is-seen .row:nth-child(4) .leader { transition-delay: 0.18s; }
+  .live.is-seen .row:nth-child(5) .leader { transition-delay: 0.24s; }
+  .live.is-seen .row:nth-child(6) .leader { transition-delay: 0.3s; }
+  .live.is-seen .row:nth-child(7) .leader { transition-delay: 0.36s; }
+}
+@keyframes entry-in {
+  from {
+    opacity: 0;
+    transform: translateX(-14px);
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-video,
+  .hero .writ,
+  .hero-copy,
+  .hero .wordmark {
+    transform: none;
+    translate: none;
+    rotate: none;
+    opacity: 1;
+  }
+}
+
+/* The underline follows the pen: only written words of the active clause. */
+.is-scrub .clause.is-active {
+  text-decoration-color: transparent;
+}
+.is-scrub .clause.is-active .w.is-inked {
+  text-decoration: underline;
+  text-decoration-color: var(--seal);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+.is-scrub .notes li:not(.is-done) .tick {
+  display: none;
+}
+
+/* Shorter laptop screens: the pinned section must fit in one viewport. */
+@media (min-width: 861px) and (max-height: 860px) {
+  .is-scrub .section-lede {
+    display: none;
+  }
+  .is-scrub .clauses-grid {
+    margin-top: 28px;
+  }
+  .is-scrub .clauses-text {
+    font-size: clamp(1.6rem, 1rem + 2.4vh, 2.6rem);
+  }
+  .is-scrub .notes li {
+    padding: 9px 0;
+  }
+}

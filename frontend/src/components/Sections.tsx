@@ -4,6 +4,8 @@ import type { AccountLoad } from "../useAccount";
 import { DEPLOYMENT, REPO_URL, addressUrl, txLabel, txUrl } from "../lib/deployment";
 import { ada, ago, short } from "../lib/format";
 import { remaining } from "../lib/writState";
+import { useCountUp, useReducedMotion, useScrollProgress, useSeen } from "../lib/motion";
+import { Seal } from "./Seal";
 
 /* ------------------------------------------------------------------ Clauses */
 
@@ -40,44 +42,138 @@ const CLAUSES = [
   },
 ];
 
+/** Each clause's words, and where each clause ends in the run of all words. */
+const WORDS = CLAUSES.map((c) => c.text.split(" "));
+const CLAUSE_END = WORDS.reduce<number[]>((acc, w) => [...acc, (acc.at(-1) ?? 0) + w.length], []);
+const TOTAL_WORDS = CLAUSE_END.at(-1)!;
+
 export function Clauses() {
-  const [active, setActive] = useState(1);
+  const reduce = useReducedMotion();
+  const scrub = !reduce;
+  const sectionRef = useRef<HTMLElement>(null);
+  const textRef = useRef<HTMLParagraphElement>(null);
+  const nibRef = useRef<HTMLSpanElement>(null);
+  // How many words are written. Without motion, all of them.
+  const [inked, setInked] = useState(TOTAL_WORDS);
+  const [picked, setPicked] = useState(1);
+
+  useScrollProgress(
+    sectionRef,
+    "pin",
+    (p) => {
+      // The first 8% of the scroll is a pause before the pen starts, the last
+      // 12% holds the finished, sealed sentence.
+      const k = Math.min(1, Math.max(0, (p - 0.08) / 0.8));
+      setInked(Math.round(k * TOTAL_WORDS));
+    },
+    scrub,
+  );
+
+  const written = scrub ? inked : TOTAL_WORDS;
+  const writing = CLAUSE_END.findIndex((end) => written < end);
+  const active = scrub ? (writing === -1 ? CLAUSES.length - 1 : writing) : picked;
+  const done = (i: number) => written >= CLAUSE_END[i]!;
+  const sealed = scrub && written >= TOTAL_WORDS;
+
+  // The nib sits at the end of the last written word.
+  useEffect(() => {
+    const nib = nibRef.current;
+    const box = textRef.current;
+    if (!scrub || !nib || !box) return;
+    const word = box.querySelector<HTMLElement>(`[data-w="${Math.max(0, written - 1)}"]`);
+    if (!word) return;
+    const b = box.getBoundingClientRect();
+    const r = word.getBoundingClientRect();
+    const x = written === 0 ? r.left - b.left : r.right - b.left;
+    nib.style.transform = `translate(${x}px, ${r.bottom - b.top}px)`;
+    nib.dataset.idle = String(written >= TOTAL_WORDS);
+  }, [written, scrub]);
+
+  // Clicking a clause scrolls to the point where it has just been written.
+  const goTo = (i: number) => {
+    const el = sectionRef.current;
+    if (!scrub || !el) return setPicked(i);
+    const top = el.getBoundingClientRect().top + window.scrollY;
+    const span = el.offsetHeight - window.innerHeight;
+    const k = 0.08 + 0.8 * (CLAUSE_END[i]! / TOTAL_WORDS);
+    window.scrollTo({ top: top + span * k, behavior: "smooth" });
+  };
+
+  let w = 0;
   return (
-    <section className="clauses" id="how">
-      <div className="wrap">
-        <h2 className="section-title">Every grant is one sentence, and every part of it is a rule.</h2>
-        <p className="section-lede">
-          The Writ validator checks each part before a single lovelace moves. If any part fails, the
-          transaction is rejected by the chain, not by an app.
-        </p>
-        <div className="clauses-grid">
-          <p className="clauses-text">
-            {CLAUSES.map((c, i) => (
-              <span
-                key={i}
-                role="button"
-                tabIndex={0}
-                className={`clause ${active === i ? "is-active" : ""}`}
-                onMouseEnter={() => setActive(i)}
-                onFocus={() => setActive(i)}
-                onClick={() => setActive(i)}
-                onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), setActive(i))}
-                aria-describedby={`note-${i}`}
-              >
-                {c.text}
-                <sup>{i + 1}</sup>{" "}
-              </span>
-            ))}
+    <section className={`clauses ${scrub ? "is-scrub" : ""}`} id="how" ref={sectionRef}>
+      <div className="clauses-pin">
+        <div className="wrap">
+          <h2 className="section-title">Every grant is one sentence, and every part of it is a rule.</h2>
+          <p className="section-lede">
+            The Writ validator checks each part before a single lovelace moves. If any part fails, the
+            transaction is rejected by the chain, not by an app.
           </p>
-          <ol className="notes">
-            {CLAUSES.map((c, i) => (
-              <li key={i} id={`note-${i}`} className={active === i ? "is-active" : ""}>
-                <span className="note-n">{i + 1}</span>
-                <p>{c.note}</p>
-                <p className="note-check">On-chain check: {c.check}</p>
-              </li>
-            ))}
-          </ol>
+          <div className="clauses-grid">
+            <div className="clauses-sheet">
+              <p className="clauses-text" ref={textRef}>
+                {CLAUSES.map((c, i) => (
+                  <span
+                    key={i}
+                    role="button"
+                    tabIndex={0}
+                    className={`clause ${active === i ? "is-active" : ""}`}
+                    onMouseEnter={() => !scrub && setPicked(i)}
+                    onFocus={() => !scrub && setPicked(i)}
+                    onClick={() => goTo(i)}
+                    onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), goTo(i))}
+                    aria-describedby={`note-${i}`}
+                  >
+                    {WORDS[i]!.map((word, j) => {
+                      const n = w++;
+                      return (
+                        <span key={j} data-w={n} className={n < written ? "w is-inked" : "w"}>
+                          {word}
+                          {j < WORDS[i]!.length - 1 ? " " : ""}
+                        </span>
+                      );
+                    })}
+                    <sup className={done(i) ? "is-inked" : ""}>{i + 1}</sup>{" "}
+                  </span>
+                ))}
+                {scrub && (
+                  <span className="nib" ref={nibRef} aria-hidden>
+                    <svg viewBox="0 0 24 48">
+                      <path d="M12 47 L4 22 Q3 12 12 1 Q21 12 20 22 Z" />
+                      <path d="M12 47 L12 24" className="nib-slit" />
+                      <circle cx="12" cy="22" r="2.2" className="nib-hole" />
+                    </svg>
+                  </span>
+                )}
+              </p>
+              {scrub && (
+                <div className={`clauses-seal ${sealed ? "is-sealed" : ""}`} aria-hidden={!sealed}>
+                  <Seal hash={DEPLOYMENT.writHash} />
+                  <span>Every rule checked. The chain accepts it.</span>
+                </div>
+              )}
+            </div>
+            <ol className="notes">
+              {CLAUSES.map((c, i) => (
+                <li
+                  key={i}
+                  id={`note-${i}`}
+                  className={`${active === i ? "is-active" : ""} ${scrub && done(i) ? "is-done" : ""}`}
+                >
+                  <span className="note-n">{i + 1}</span>
+                  <p>{c.note}</p>
+                  <p className="note-check">
+                    <span className="tick" aria-hidden>
+                      <svg viewBox="0 0 16 16">
+                        <path d="M3 8.5 L6.5 12 L13 4.5" />
+                      </svg>
+                    </span>
+                    On-chain check: {c.check}
+                  </p>
+                </li>
+              ))}
+            </ol>
+          </div>
         </div>
       </div>
     </section>
@@ -110,13 +206,29 @@ const STEPS = [
 ];
 
 export function Lifecycle() {
+  const reduce = useReducedMotion();
+  const sectionRef = useRef<HTMLElement>(null);
+  const stepsRef = useRef<HTMLOListElement>(null);
+  // An ink line runs along the top of the steps as the section scrolls in;
+  // each step's number is stamped as the line reaches it.
+  useScrollProgress(
+    sectionRef,
+    "through",
+    (p) => {
+      const el = stepsRef.current;
+      if (!el) return;
+      el.style.setProperty("--p", p.toFixed(4));
+      el.dataset.reached = String(Math.floor(p * STEPS.length + 0.25));
+    },
+    !reduce,
+  );
   return (
-    <section className="lifecycle">
+    <section className={`lifecycle ${reduce ? "" : "is-drawn"}`} ref={sectionRef}>
       <div className="wrap">
         <h2 className="section-title">From signing to spending, in four transactions.</h2>
-        <ol className="steps">
+        <ol className="steps" ref={stepsRef} data-reached="0">
           {STEPS.map((s, i) => (
-            <li key={s.title}>
+            <li key={s.title} data-i={i}>
               <span className="step-n">{i + 1}</span>
               <h3>{s.title}</h3>
               <p>{s.body}</p>
@@ -137,12 +249,14 @@ export function Lifecycle() {
 
 /* --------------------------------------------------------------------- Live */
 
-function Row({ label, value }: { label: string; value: React.ReactNode }) {
+function Row({ label, value, count }: { label: string; value: React.ReactNode; count: boolean }) {
+  const text = typeof value === "string" || typeof value === "number" ? String(value) : null;
+  const shown = useCountUp(text ?? "", count && text !== null);
   return (
     <div className="row">
       <dt>{label}</dt>
       <span className="leader" aria-hidden />
-      <dd>{value}</dd>
+      <dd>{text !== null ? shown : value}</dd>
     </div>
   );
 }
@@ -159,8 +273,14 @@ export function Live({ load, onRefresh }: { load: AccountLoad; onRefresh: () => 
   const dash = "–";
   const readAt = d ? new Date(d.readAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : null;
 
+  const reduce = useReducedMotion();
+  const sectionRef = useRef<HTMLElement>(null);
+  const seen = useSeen(sectionRef, 0.3);
+  // The real numbers count up once the ledger is on screen and read.
+  const count = seen && !reduce && Boolean(d);
+
   return (
-    <section className="live" id="live">
+    <section className={`live ${seen ? "is-seen" : ""}`} id="live" ref={sectionRef}>
       <div className="wrap">
         <div className="live-head">
           <h2 className="section-title">The demo account, read straight from preprod.</h2>
@@ -177,20 +297,20 @@ export function Live({ load, onRefresh }: { load: AccountLoad; onRefresh: () => 
 
         <div className="live-grid">
           <dl className="ledger">
-            <Row label="In the wallet" value={d ? listAmounts([{ unit: "lovelace", qty: d.balance }, ...(d.tokens ?? [])]) : dash} />
-            <Row label="Grants" value={d?.state ? d.state.grants.length : dash} />
-            <Row label={`Allowed every ${g ? Math.round(g.period / 86_400_000) : 30} days`} value={g ? amounts((r) => r.limit) : dash} />
-            <Row label="Spent this period" value={g ? amounts((r) => r.limit - r.left) : dash} />
-            <Row label="Left this period" value={g ? amounts((r) => r.left) : dash} />
-            <Row label="Account" value={d?.state ? (d.state.frozen ? "Frozen" : "Open") : dash} />
-            <Row label="Fee per pull" value={`${DEPLOYMENT.actionFeeAda} ADA`} />
+            <Row label="In the wallet" value={d ? listAmounts([{ unit: "lovelace", qty: d.balance }, ...(d.tokens ?? [])]) : dash} count={count} />
+            <Row label="Grants" value={d?.state ? d.state.grants.length : dash} count={count} />
+            <Row label={`Allowed every ${g ? Math.round(g.period / 86_400_000) : 30} days`} value={g ? amounts((r) => r.limit) : dash} count={count} />
+            <Row label="Spent this period" value={g ? amounts((r) => r.limit - r.left) : dash} count={count} />
+            <Row label="Left this period" value={g ? amounts((r) => r.left) : dash} count={count} />
+            <Row label="Account" value={d?.state ? (d.state.frozen ? "Frozen" : "Open") : dash} count={count} />
+            <Row label="Fee per pull" value={`${DEPLOYMENT.actionFeeAda} ADA`} count={count} />
           </dl>
 
           <div className="txs">
             <h3>Transactions</h3>
             <ul>
-              {(d?.txs ?? []).map((t) => (
-                <li key={t.hash}>
+              {(d?.txs ?? []).map((t, i) => (
+                <li key={t.hash} style={{ "--i": i } as React.CSSProperties}>
                   <a href={txUrl(t.hash)} target="_blank" rel="noreferrer">
                     <span className="tx-label">{txLabel(t.hash)}</span>
                     <span className="tx-meta">

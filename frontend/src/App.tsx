@@ -4,6 +4,7 @@ import { WritDoc } from "./components/WritDoc";
 import { Clauses, Developers, Lifecycle, Live, Uses } from "./components/Sections";
 import { REPO_URL } from "./lib/deployment";
 import { Wordmark } from "./components/Wordmark";
+import { useReducedMotion, useScrollProgress } from "./lib/motion";
 
 function HeroVideo() {
   const ref = useRef<HTMLVideoElement>(null);
@@ -39,12 +40,22 @@ function HeroVideo() {
 
 export default function App() {
   const { load, refresh } = useAccount();
+  const reduce = useReducedMotion();
+  const heroRef = useRef<HTMLElement>(null);
+  // As the hero scrolls away the footage sinks and darkens while the writ
+  // lifts off it: the document leaves the desk.
+  useScrollProgress(
+    heroRef,
+    "exit",
+    (p) => heroRef.current?.style.setProperty("--hero-p", p.toFixed(4)),
+    !reduce,
+  );
   return (
     <>
       <a className="skip" href="#main">
         Skip to content
       </a>
-      <header className="hero">
+      <header className="hero" ref={heroRef}>
         <HeroVideo />
         <div className="hero-shade" aria-hidden />
         <nav className="nav" aria-label="Main">
