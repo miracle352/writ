@@ -31,6 +31,7 @@ v0.2.0 (Aiken package v0.1.0). Each has a reproduction and what we did about it.
   the header for `KOIOS_URL`.
 - **Suggested fix:** only send `Authorization` when a token is given, and let
   fetch errors surface instead of returning an empty list.
+- **Reported upstream:** [MeshJS/mesh#891](https://github.com/MeshJS/mesh/issues/891).
 
 ## 3. `walletMintParts` always mints the wallet with 1.5 ADA
 

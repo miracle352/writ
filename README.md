@@ -29,7 +29,7 @@ Smart Wallet, scaffolded with
 | **Try it** | [Site](https://writ-main.vercel.app), [app](https://writ-main.vercel.app/app), [checkout](https://writ-main.vercel.app/pay) on preprod. No setup, no API key. |
 | **Proof it works** | CI runs `just build`, `just test` (35 Aiken tests, a 12-step devnet end-to-end test) and a browser test on every push: badge above. Every flow was run on preprod: [transactions](#deployed-on-preprod). |
 | **Security** | Strict destinations against double satisfaction, attack tests, mutation checks: [SECURITY.md](SECURITY.md). Unaudited, like the library. |
-| **Tools** | Built on contracts-library's Smart Wallet and Settings without forking them. Two builder fixes sent upstream: [contracts-library#141](https://github.com/input-output-hk/contracts-library/pull/141). How it uses cardano-init: [below](#how-this-fits-cardano-init). |
+| **Tools** | Built on contracts-library's Smart Wallet and Settings without forking them. Two builder fixes sent upstream ([contracts-library#141](https://github.com/input-output-hk/contracts-library/pull/141)), Writ proposed as a library candidate ([#142](https://github.com/input-output-hk/contracts-library/issues/142)), a MeshJS bug reported ([MeshJS/mesh#891](https://github.com/MeshJS/mesh/issues/891)). How it uses cardano-init: [below](#how-this-fits-cardano-init). |
 | **Cost** | A pull is 1.2 KB and 0.49 ADA with reference scripts (12.5 KB and 0.82 without): [Costs](#costs). |
 | **Mainnet** | Same scripts and parameters as preprod; what's left before real money: [Mainnet readiness](#mainnet-readiness). |
 | **What's new** | Everything written during the hackathon, against what is reused: [Built during the hackathon](#built-during-the-hackathon). |
@@ -417,4 +417,8 @@ about. In short:
 - [`docs/findings.md`](docs/findings.md) lists issues we found in the
   libraries while building. The two in contracts-library are fixed in
   [contracts-library#141](https://github.com/input-output-hk/contracts-library/pull/141),
-  with tests.
+  with tests; the MeshJS one is reported as
+  [MeshJS/mesh#891](https://github.com/MeshJS/mesh/issues/891).
+- Writ is proposed for IOG's contract catalog as
+  [contracts-library#142](https://github.com/input-output-hk/contracts-library/issues/142):
+  spending permissions aren't covered by any of its 32 entries.
