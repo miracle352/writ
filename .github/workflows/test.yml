@@ -73,6 +73,14 @@ jobs:
           CARDANO_INIT_REQUIRE_DEVNET: "1"
         run: just test
 
+      # The browser smoke test: the built site against preprod, read-only.
+      - name: Install Chromium for playwright-core
+        working-directory: frontend
+        run: npx playwright-core install --with-deps chromium
+
+      - name: Browser smoke test
+        run: just -f frontend/Justfile e2e
+
       - name: Devnet log (on failure)
         if: failure()
         run: tail -n 200 devnet/.yaci-devnet.log || true

@@ -26,5 +26,16 @@ test: _install
 dev: _install
     npm run dev
 
+# Browser smoke test of the built site against preprod (read-only, no keys).
+# Needs Chromium for playwright-core: `npx playwright-core install chromium`,
+# or point CHROME_PATH at a Chrome you have.
+e2e: build
+    node e2e/smoke.mjs
+
+# Real pulls through the app on preprod, as the demo merchant. Spends test
+# funds; needs E2E_MNEMONIC, so it never runs in CI.
+e2e-flows: build
+    node e2e/flows.mjs
+
 clean:
     rm -rf dist node_modules

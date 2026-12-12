@@ -180,7 +180,12 @@ What `just test` covers:
   grant in tUSD: pulled in tUSD, over budget and ADA refused. The owner
   closes the account in one transaction and gets everything back, tUSD and
   deposits included. A checkout account starts with its grant.
-- **CI** runs all of it on every push, devnet included (the badge above).
+- **Browser tests** (`frontend/e2e/`, Playwright): `just -f frontend/Justfile e2e`
+  loads the built site, the app and the checkout against preprod with a test
+  wallet (read-only, no keys). `e2e-flows` pulls ADA and tUSD through the app
+  as the demo merchant (needs `E2E_MNEMONIC`, so it runs locally only).
+- **CI** runs all of it on every push, devnet and browser smoke test
+  included (the badge above).
 - **Website tests** (`frontend/src/lib/writState.test.ts`): decoding the real
   preprod wallet datum into the grant the site shows.
 

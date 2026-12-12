@@ -52,6 +52,9 @@ export function explain(e: unknown): string {
   }
   const noAnswer = msg.match(/\S+ didn't answer "\w+" within \d+ s\..*$/);
   if (noAnswer) return noAnswer[0];
+  if (/fetching the (protocol parameters|utxos?|tip)[^:]* failed|Failed to fetch|NetworkError|status code 5\d\d|429/i.test(msg)) {
+    return "The chain provider didn't answer just now. Nothing was sent. Try again; if it keeps happening, pick another provider in Settings (top right).";
+  }
   if (/INSUFFICIENT_COLLATERAL|cannot cover the collateral/i.test(msg)) {
     return "Your wallet has no plain-ADA funds free to use as collateral. Add a few tADA, or set collateral in your wallet's settings (Lace: Settings, Collateral), then try again.";
   }
