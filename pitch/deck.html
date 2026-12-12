@@ -111,60 +111,49 @@ tr.total td { font-weight: 700; border-top: 3px solid var(--ink); border-bottom:
   <div class="foot"><span>Writ</span><span>The problem</span></div>
 </section>
 
-<!-- 3 · The product -->
-<section class="slide dark">
-  <h2 style="max-width:22ch">Every grant is one sentence. Every part of it is a rule.</h2>
-  <div style="margin-top:70px; width:1500px">
-    <div class="writ">
-      <div class="head"><i>Writ no. 1</i><span>Live on Cardano preprod</span></div>
-      <p class="body">This writ lets the key <span class="blank">979ce5…0faf</span><sup class="n">1</sup> spend up to <span class="blank">20 ADA</span> every <span class="blank">30 days</span><sup class="n">2</sup>, only to <span class="blank">addr_test1qz…f7hq</span><sup class="n">3</sup>, until <span class="blank">10 Dec 2027</span><sup class="n">4</sup>, unless the owner freezes or revokes it<sup class="n">5</sup>.</p>
+<!-- 3 · Subscribe with Writ -->
+<section class="slide">
+  <div style="display:grid; grid-template-columns: 1fr 660px; gap:80px; align-items:center; height:100%">
+    <img class="shot" src="assets/checkout.png" style="width:980px" />
+    <div>
+      <h2 style="font-size:76px">Approve once. Cancel any time.</h2>
+      <p class="lede" style="font-size:30px"><b>The customer</b> sees the request written out, "up to 5 dollars every 30 days, only to Acme", and approves with two signatures. They can freeze or cancel whenever they like, and nothing beyond the limit can ever move.</p>
+      <p class="lede" style="font-size:30px"><b>The merchant</b> pastes a link, and gets paid each period by itself. No cards, no chargebacks, no custody, in ADA or a stablecoin.</p>
     </div>
   </div>
-  <div class="cols c3" style="margin-top:60px; gap:48px">
-    <div class="block"><p><b class="hl">1–2</b> Only that key can use it, within a per-period limit for any token. Spend is tracked on-chain.</p></div>
-    <div class="block"><p><b class="hl">3–4</b> Every output must go to the wallet, a listed recipient or the fee. It stops on its own at the end date.</p></div>
-    <div class="block"><p><b class="hl">5</b> The owner freezes every grant, or revokes one, in a single transaction. No waiting period.</p></div>
-  </div>
+  <div class="foot"><span>Writ</span><span>The product</span></div>
 </section>
 
 <!-- 4 · How it works -->
-<section class="slide">
-  <h2>A plug-in for the contracts-library Smart Wallet.</h2>
-  <p class="lede">Writ is a withdraw-0 “spender” script that the Smart Wallet runs on every spend. The library's own limits cap the whole wallet whoever signs; Writ gives each key its own grant.</p>
-  <div class="cols c3">
-    <div class="block rule-top"><div class="num">01</div><h3>Owner signs once</h3><p>Writes a grant into the wallet's own datum: key, recipients, limits per token, period, expiry.</p></div>
-    <div class="block rule-top"><div class="num">02</div><h3>Grantee signs alone</h3><p>Pulls within budget whenever it needs to. Writ checks the key, the window, the limit, the destinations and the fee.</p></div>
-    <div class="block rule-top"><div class="num">03</div><h3>Owner stays in control</h3><p>Freeze, revoke, pay out freely. Funds never leave the owner's wallet except under these rules.</p></div>
-  </div>
-  <p class="src" style="margin-top:60px">Aiken v1.1.24, Plutus V3, contracts-library v0.2.0, MeshJS 2. Validator about 5.5 KB. Spec: spec/writ.md.</p>
-  <div class="foot"><span>Writ</span><span>How it works</span></div>
-</section>
-
-<!-- 5 · Live: app -->
-<section class="slide mid">
-  <div style="display:grid; grid-template-columns: 640px 1fr; gap:80px; align-items:center; height:100%">
-    <div>
-      <h2 style="font-size:76px">It works today, in the browser, on preprod.</h2>
-      <p class="lede" style="font-size:30px">Connect Eternl or Lace, create an account, write a grant, pull, freeze. The app builds every transaction in the browser with the Writ SDK; the wallet only signs.</p>
-      <p class="lede" style="font-size:30px">Bring your own provider key: Koios, Demeter or Blockfrost.</p>
-    </div>
-    <img class="shot" src="assets/app.png" style="width:1000px" />
-  </div>
-</section>
-
-<!-- 6 · Checkout -->
-<section class="slide">
-  <div style="display:grid; grid-template-columns: 1fr 640px; gap:80px; align-items:center; height:100%">
-    <img class="shot" src="assets/checkout.png" style="width:1000px" />
-    <div>
-      <h2 style="font-size:76px">Subscribe with Writ.</h2>
-      <p class="lede" style="font-size:30px">A merchant makes a link or a button. The customer sees the request written out as a writ and approves in <b>two signatures</b>: the account is created with the merchant's grant in it, and funded, in one transaction.</p>
-      <p class="lede" style="font-size:30px">Priced in ADA or in dollars (tUSD on preprod). A keeper then pulls each period by itself; the customer can freeze or cancel at any time.</p>
+<section class="slide dark">
+  <h2 style="max-width:24ch">Every grant is one sentence. The chain checks every part.</h2>
+  <div style="margin-top:56px; width:1500px">
+    <div class="writ">
+      <div class="head"><i>Writ no. 1</i><span>Live on Cardano preprod</span></div>
+      <p class="body">This writ lets the key <span class="blank">979ce5…0faf</span><sup class="n">1</sup> spend up to <span class="blank">20 ADA and 25 tUSD</span> every <span class="blank">30 days</span><sup class="n">2</sup>, only to <span class="blank">addr_test1qz…f7hq</span><sup class="n">3</sup>, until <span class="blank">12 Dec 2027</span><sup class="n">4</sup>, unless the owner freezes or revokes it<sup class="n">5</sup>.</p>
     </div>
   </div>
+  <div class="cols c3" style="margin-top:54px; gap:48px">
+    <div class="block"><p><b class="hl">A plug-in</b> for IOG's contracts-library Smart Wallet, not a fork. The library's limits cap the whole wallet; Writ gives each key its own grant.</p></div>
+    <div class="block"><p><b class="hl">Cheap to run.</b> A payment is 1.2 KB and 0.49 ADA in network fees, using reference scripts.</p></div>
+    <div class="block"><p><b class="hl">The owner stays in control.</b> Freeze every grant or revoke one in a single transaction, close the account and get everything back.</p></div>
+  </div>
 </section>
 
-<!-- 7 · Why now -->
+<!-- 5 · Proof -->
+<section class="slide">
+  <h2 style="max-width:22ch">Live on preprod, and built to be checked.</h2>
+  <div class="cols c4" style="margin-top:80px">
+    <div class="block"><div class="big">35</div><p>on-chain tests, with property tests and attack cases. Switching off any one rule makes a test fail.</p></div>
+    <div class="block"><div class="big">12</div><p>devnet steps end to end on every push in CI, plus a browser test of the live app.</p></div>
+    <div class="block"><div class="big">1</div><p>real exploit found by our own end-to-end test and closed before deployment.</p></div>
+    <div class="block"><div class="big">2</div><p>fixes sent to contracts-library with tests (#141), and Writ proposed for IOG's contract catalog (#142).</p></div>
+  </div>
+  <p class="lede" style="font-size:28px; margin-top:70px">Every flow runs on preprod today, at writ-main.vercel.app: subscribe in ADA or tUSD, automatic monthly collection, freeze, revoke, close with a full refund.</p>
+  <div class="foot"><span>Writ</span><span>Proof</span></div>
+</section>
+
+<!-- 6 · Why now -->
 <section class="slide dark">
   <h2 style="max-width:20ch">The rest of the industry already ships this. Cardano doesn't.</h2>
   <div class="cols c3">
@@ -176,7 +165,7 @@ tr.total td { font-weight: 700; border-top: 3px solid var(--ink); border-bottom:
   <p class="src" style="position:absolute; bottom:56px; left:140px; right:140px">Sources: docs.cdp.coinbase.com (Spend Permissions, Base Subscriptions); docs.metamask.io (Advanced Permissions, ERC-7715); stripe.com/billing/pricing.</p>
 </section>
 
-<!-- 8 · Business model -->
+<!-- 7 · Business model -->
 <section class="slide">
   <h2>Three ways Writ earns.</h2>
   <div class="cols c3">
@@ -199,7 +188,7 @@ tr.total td { font-weight: 700; border-top: 3px solid var(--ink); border-bottom:
   <div class="foot"><span>Writ</span><span>Business model</span></div>
 </section>
 
-<!-- 9 · Unit economics -->
+<!-- 8 · Unit economics -->
 <section class="slide">
   <h2 style="max-width:22ch">For a $10 monthly subscription, Writ costs a merchant about 70% less.</h2>
   <div style="display:grid; grid-template-columns: 1fr 1fr; gap:90px; margin-top:64px">
@@ -220,7 +209,7 @@ tr.total td { font-weight: 700; border-top: 3px solid var(--ink); border-bottom:
   <p class="src" style="position:absolute; bottom:56px; left:140px; right:140px">ADA at $0.20, an assumption (quotes ranged about $0.16–$0.25 in December 2026). Network fee: preprod pull 273e7fcc, 0.49 ADA (0.82 before reference scripts). Stripe: published US rates.</p>
 </section>
 
-<!-- 10 · Path to profit -->
+<!-- 9 · Path to profit -->
 <section class="slide dark">
   <h2>The path to profit, 12 months after mainnet.</h2>
   <table style="margin-top:44px; font-size:27px" class="tight">
@@ -237,20 +226,19 @@ tr.total td { font-weight: 700; border-top: 3px solid var(--ink); border-bottom:
   <p class="src" style="position:absolute; bottom:56px; left:140px; right:140px">Assumptions, not results. One pull per subscriber per month. Excludes deal revenue, salaries and the one-off audit.</p>
 </section>
 
-<!-- 11 · Proof -->
+<!-- 10 · Who pays first -->
 <section class="slide">
-  <h2>Built to be checked.</h2>
-  <div class="cols c4" style="margin-top:80px">
-    <div class="block"><div class="big">35</div><p>on-chain tests, including property tests and attack cases. Switching off any one of the 13 rules makes a test fail.</p></div>
-    <div class="block"><div class="big">12</div><p>devnet steps run end to end on every push in CI: theft, over-budget, freeze, revoke, reference scripts, a tUSD grant, checkout.</p></div>
-    <div class="block"><div class="big">1</div><p>real exploit found by our own end-to-end test and closed before deployment: the strict destination rule.</p></div>
-    <div class="block"><div class="big">2</div><p>fixes sent to contracts-library with tests (#141), and Writ proposed for IOG's contract catalog (#142).</p></div>
+  <h2>Who pays first, and how we reach them.</h2>
+  <div class="cols c3" style="margin-top:64px; gap:56px">
+    <div class="block rule-top"><h3>First customers</h3><p>Products that already bill in ADA every month by hand: API and infrastructure plans, memberships and paywalls, DAO contributor pay. They feel the pain today.</p></div>
+    <div class="block rule-top"><h3>How we reach them</h3><p>A checkout link needs no integration, so a merchant can try it in five minutes. The SDK is open source. Ecosystem introductions through IOG and the Cardano Foundation, and wallets that show grants natively.</p></div>
+    <div class="block rule-top"><h3>What we measure</h3><p>Merchants live, subscribers per merchant, and monthly volume pulled. The first goal: three pilot merchants collecting real payments within eight weeks of mainnet.</p></div>
   </div>
-  <p class="lede" style="font-size:28px; margin-top:70px">Every flow was run on preprod: create, fund, grant, pull, refuse over budget, freeze, the two-signature checkout in ADA and tUSD, and a keeper collecting each period.</p>
-  <div class="foot"><span>Writ</span><span>Proof</span></div>
+  <p class="lede" style="margin-top:64px; font-size:30px; max-width:62ch">Then the bigger markets on the same primitive: payroll tools, team budgets, and AI agents that need a spending limit instead of a key.</p>
+  <div class="foot"><span>Writ</span><span>Go to market</span></div>
 </section>
 
-<!-- 12 · The ask -->
+<!-- 11 · The ask -->
 <section class="slide mid">
   <h2 style="max-width:20ch">Next: mainnet, with the Cardano Foundation ship bounty.</h2>
   <div class="cols c3" style="margin-top:64px; gap:56px">
@@ -261,7 +249,7 @@ tr.total td { font-weight: 700; border-top: 3px solid var(--ink); border-bottom:
   <p class="lede" style="margin-top:64px; font-size:32px; max-width:58ch">The <b>$5,000 bounty</b> pays for the review, before any real ADA touches the validator. We fund the rest by building. What else would speed it up: pilot merchants, and a wallet that shows grants natively.</p>
 </section>
 
-<!-- 13 · Close -->
+<!-- 12 · Close -->
 <section class="slide cover" style="background-position: 60% center">
   <div class="inner">
     <h1 style="font-size:120px">Writ.<br/>Allowances for Cardano.</h1>
@@ -270,6 +258,7 @@ tr.total td { font-weight: 700; border-top: 3px solid var(--ink); border-bottom:
   </div>
   <div class="mark">WRIT</div>
 </section>
+
 
 </body>
 </html>
