@@ -16,13 +16,24 @@ actually pulled, and you can freeze or revoke any key in one transaction.
 |---|---|
 | [![The Writ app](docs/img/app.jpg)](https://writ-main.vercel.app/app) | [![The Writ checkout](docs/img/checkout.jpg)](https://writ-main.vercel.app/pay) |
 
-Built for the Cardano DevX Hackathon (Dec 2026) on IOG's
+Built solo for the Cardano DevX Hackathon (Dec 2026) on IOG's
 [contracts-library](https://github.com/input-output-hk/contracts-library)
 Smart Wallet, scaffolded with
 [cardano-init](https://github.com/input-output-hk/cardano-init).
 
-The app is at [/app](https://writ-main.vercel.app/app) and the subscription
-checkout at [/pay](https://writ-main.vercel.app/pay).
+## For judges: two minutes
+
+| | |
+|---|---|
+| **What** | A withdraw-0 spender for the library's Smart Wallet: per-key grants with a budget per asset per period, allowed recipients, an expiry, freeze and revoke. Subscriptions, payroll, agent wallets. |
+| **Try it** | [Site](https://writ-main.vercel.app), [app](https://writ-main.vercel.app/app), [checkout](https://writ-main.vercel.app/pay) on preprod. No setup, no API key. |
+| **Proof it works** | CI runs `just build`, `just test` (35 Aiken tests, a 12-step devnet end-to-end test) and a browser test on every push: badge above. Every flow was run on preprod: [transactions](#deployed-on-preprod). |
+| **Security** | Strict destinations against double satisfaction, attack tests, mutation checks: [SECURITY.md](SECURITY.md). Unaudited, like the library. |
+| **Tools** | Built on contracts-library's Smart Wallet and Settings without forking them. Two builder fixes sent upstream: [contracts-library#141](https://github.com/input-output-hk/contracts-library/pull/141). How it uses cardano-init: [below](#how-this-fits-cardano-init). |
+| **Cost** | A pull is 1.2 KB and 0.49 ADA with reference scripts (12.5 KB and 0.82 without): [Costs](#costs). |
+| **Mainnet** | Same scripts and parameters as preprod; what's left before real money: [Mainnet readiness](#mainnet-readiness). |
+| **What's new** | Everything written during the hackathon, against what is reused: [Built during the hackathon](#built-during-the-hackathon). |
+| **Run it** | `just build && just test`, then `just frontend`. |
 
 ## Try it in five minutes
 
@@ -133,6 +144,40 @@ spec/        Protocol specification
 docs/        Findings in the tools we used
 ```
 
+## Mainnet readiness
+
+Writ isn't on mainnet, on purpose: contracts-library is pre-release and
+unaudited, and so is Writ. Putting people's money on it before a review
+would be the wrong call. What is ready:
+
+- **Same scripts, same costs.** An account's script hashes don't depend on
+  the network (unit test in `off-chain/src/writ.test.ts`), and mainnet's fee
+  parameters, execution prices, reference-script cost and Plutus cost models
+  are identical to preprod's (checked Dec 12, 2026). The one difference:
+  mainnet allows 16.5M memory units per transaction against 17.5M, so a pull
+  uses 8.2% instead of 7.7%. The cost table holds.
+- **The CLI and SDK take `CARDANO_NETWORK=mainnet`.**
+- **An account set up the way a mainnet one would be**, on preprod
+  (`off-chain/mainnet-shaped.json`): a 24-hour delay on signer changes,
+  the grant written when the account is created (no signer change needed),
+  reference scripts on, funded in ADA and tUSD.
+
+| Step | Transaction |
+|---|---|
+| Settings with a 24-hour signer delay | `7be7eea87c282cfa058142b652ae9253004216140aaf582be8f064fc7d8f88af` |
+| Wallet created with the grant, 40 ADA and 50 tUSD | `f343b992aab93f90470efefbef1875509c5989cf57212076fbf24719ed34ecaa` |
+| Reference scripts published | `90fd6dea68f6e828e7be2df5cbf1f12202e88975d1bf23fe60ce01fc6e626849` |
+| Merchant pulls 5 tUSD (1,146 bytes) | `c1562089bff9e09a4d7023ec3d4c2367007ef4a4a7d86a6dfe8f87d2030cfe84` |
+| Owner proposes a new signer; applying it is refused until 24 hours later | `54edef29d1e752e9058f4b6c85dcf1cb8485cba5cc87f5f6199d4b4272f94990` |
+
+Left before real money:
+
+- [ ] An independent review of Writ, and contracts-library's stable release.
+- [ ] Grants in real stablecoins (USDM, USDA) in place of tUSD. The
+  validator already treats every asset the same way.
+- [ ] Recovery for a lost owner key (a second signer behind the delay).
+- [ ] The keeper run as a service, with retries and alerts.
+
 ## Built during the hackathon
 
 The first commit (`1f3ac93`, Dec 10) is the untouched cardano-init scaffold:
@@ -157,7 +202,9 @@ below was written from Dec 10 to Dec 13, in this repo's history.
 Reused, not ours: the Smart Wallet and Settings validators and their
 off-chain builders ([contracts-library](https://github.com/input-output-hk/contracts-library)
 v0.1.0 / `@contracts-library/meshjs` 0.2.0), MeshJS, Aiken's stdlib, Yaci
-DevKit, and cardano-init's devnet component and scripts. The scaffold's
+DevKit, and cardano-init's devnet component and scripts. The website uses
+React, Vite, the Archivo, Newsreader and JetBrains Mono fonts (Fontsource)
+and a Pexels stock video. The scaffold's
 gift-card validator, spec and SDK were deleted; `off-chain/src/node.ts` and
 `chain.ts` keep its provider wiring, rewritten for Writ.
 
@@ -370,18 +417,3 @@ about. In short:
   libraries while building. The two in contracts-library are fixed in
   [contracts-library#141](https://github.com/input-output-hk/contracts-library/pull/141),
   with tests.
-
-## Pre-existing and open-source parts
-
-- The project skeleton, Justfiles and devnet scripts come from **cardano-init**
-  (first commit).
-- The Smart Wallet and Settings validators and their off-chain builders are
-  **contracts-library** v0.2.0 (`@contracts-library/meshjs`,
-  `contracts-library-aiken`), used unmodified.
-- Transactions are built with **MeshJS**.
-- The website uses React, Vite, the Archivo, Newsreader and JetBrains Mono
-  fonts (via Fontsource) and a Pexels stock video; the page, its datum decoder
-  and the wax seal are new work.
-- Everything under `on-chain/lib/writ`, `on-chain/validators/writ.ak`,
-  `off-chain/src/{writ,cli,node,chain,blueprint}.ts`, `frontend/src`, their
-  tests, `spec/writ.md` and `docs/` is new work from this hackathon.

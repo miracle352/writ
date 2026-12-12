@@ -97,3 +97,26 @@ describe("duePull (keeper)", () => {
     expect(duePull(grant({ validUntil: day10 }), day10)).toEqual([]);
   });
 });
+
+describe("mainnet readiness", () => {
+  it("the same account has the same scripts on both networks, only the addresses differ", async () => {
+    const { accountScripts } = await import("./writ.js");
+    const d = {
+      settingsSeed: { txHash: "ab".repeat(32), outputIndex: 0 },
+      walletSeed: { txHash: "cd".repeat(32), outputIndex: 1 },
+      owner: "11".repeat(28),
+      applyDelay: 86_400_000,
+      feeAddress:
+        "addr_test1qrrn8nydpd4mneqklmhm8czywjr98yca660q3992ztzcjhk59r09l42rtr6n9mqpgqp83uldg89puk6pvc6nnsapllzs20vljx",
+      actionFee: 1_000_000n,
+    };
+    const test = accountScripts(d, 0);
+    const main = accountScripts(d, 1);
+    expect(main.walletHash).toBe(test.walletHash);
+    expect(main.writHash).toBe(test.writHash);
+    expect(main.walletUnit).toBe(test.walletUnit);
+    expect(main.walletAddress.startsWith("addr1")).toBe(true);
+    expect(test.walletAddress.startsWith("addr_test1")).toBe(true);
+    expect(main.refHolder.address.startsWith("addr1")).toBe(true);
+  });
+});
