@@ -12,7 +12,7 @@ actually pulled, and you can freeze or revoke any key in one transaction.
 
 [![Writ's website, with a live grant from preprod written out as a document](docs/img/site.jpg)](https://writ-main.vercel.app)
 
-| The app: a grant you hold, with its budget | The checkout: a subscription approved in two signatures |
+| The app: a grant in ADA and tUSD, as its holder sees it | The checkout, priced in tUSD |
 |---|---|
 | [![The Writ app](docs/img/app.jpg)](https://writ-main.vercel.app/app) | [![The Writ checkout](docs/img/checkout.jpg)](https://writ-main.vercel.app/pay) |
 

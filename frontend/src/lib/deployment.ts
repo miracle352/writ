@@ -37,6 +37,11 @@ const KNOWN_TXS: Record<string, string> = {
   "3278ea6b": "Account funded with 300 tUSD",
   "86eb75ba": "Grant written: 20 ADA and 25 tUSD every 30 days",
   "8a09b513": "Merchant pulled 5 tUSD",
+  "0c29c61c": "Merchant pulled 2 tUSD",
+  "1adf04a2": "Merchant pulled 2 tUSD",
+  "effd5a96": "Merchant pulled 1 ADA",
+  "63216c2a": "Merchant pulled 1 ADA",
+  "0e9cf5a1": "Merchant pulled 1 tUSD",
 };
 
 export const txLabel = (hash: string) => KNOWN_TXS[hash.slice(0, 8)] ?? "Account transaction";
