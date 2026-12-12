@@ -133,6 +133,34 @@ spec/        Protocol specification
 docs/        Findings in the tools we used
 ```
 
+## Built during the hackathon
+
+The first commit (`1f3ac93`, Dec 10) is the untouched cardano-init scaffold:
+the gift-card example, the devnet component and the Justfiles. Everything
+below was written from Dec 10 to Dec 13, in this repo's history.
+
+| What | Where | Lines |
+|---|---|---|
+| Protocol spec: actors, grants, rules, threat model | `spec/writ.md` | |
+| Writ validator (withdraw-0 spender) and its rules | `on-chain/validators/writ.ak`, `on-chain/lib/writ/logic.ak` | 46 + 244 |
+| 35 on-chain tests: rules, threats, attacks, property tests | `on-chain/lib/writ/logic.test.ak` | 621 |
+| SDK: accounts, grants, pulls, freeze, close, reference scripts, tUSD | `off-chain/src/writ.ts` | 935 |
+| CLI, keeper (automatic pulls) | `off-chain/src/cli.ts`, `off-chain/Justfile` | 254 |
+| SDK unit tests, devnet end-to-end test (12 steps) | `off-chain/src/writ.test.ts`, `off-chain/src/writ.integration.test.ts` | 394 |
+| Website, app (`/app`), checkout (`/pay`) | `frontend/src/` | ~5,700 |
+| Demeter proxy (keeps the key server-side) and its tests | `frontend/api/` | 145 |
+| Browser tests (smoke in CI, real pulls locally) | `frontend/e2e/` | 240 |
+| CI: build, devnet tests, browser test on every push | `.github/workflows/test.yml` | |
+| Pitch deck, security notes, tool findings | `pitch/`, `SECURITY.md`, `docs/findings.md` | |
+| Two fixes sent upstream to contracts-library, with tests | [contracts-library#141](https://github.com/input-output-hk/contracts-library/pull/141) | |
+
+Reused, not ours: the Smart Wallet and Settings validators and their
+off-chain builders ([contracts-library](https://github.com/input-output-hk/contracts-library)
+v0.1.0 / `@contracts-library/meshjs` 0.2.0), MeshJS, Aiken's stdlib, Yaci
+DevKit, and cardano-init's devnet component and scripts. The scaffold's
+gift-card validator, spec and SDK were deleted; `off-chain/src/node.ts` and
+`chain.ts` keep its provider wiring, rewritten for Writ.
+
 ## How this fits cardano-init
 
 The project keeps cardano-init's contract between components:
