@@ -29,7 +29,7 @@ Smart Wallet, scaffolded with
 | **Try it** | [Site](https://writ-main.vercel.app), [app](https://writ-main.vercel.app/app), [checkout](https://writ-main.vercel.app/pay) on preprod. No setup, no API key. |
 | **Proof it works** | CI runs `just build`, `just test` (35 Aiken tests, a 12-step devnet end-to-end test) and a browser test on every push: badge above. Every flow was run on preprod: [transactions](#deployed-on-preprod). |
 | **Security** | Strict destinations against double satisfaction, attack tests, mutation checks: [SECURITY.md](SECURITY.md). Unaudited, like the library. |
-| **Tools** | Built on contracts-library's Smart Wallet and Settings without forking them. Two builder fixes sent upstream ([contracts-library#141](https://github.com/input-output-hk/contracts-library/pull/141)), Writ proposed as a library candidate ([#142](https://github.com/input-output-hk/contracts-library/issues/142)), a MeshJS bug reported ([MeshJS/mesh#891](https://github.com/MeshJS/mesh/issues/891)). How it uses cardano-init: [below](#how-this-fits-cardano-init). |
+| **Tools** | Built on contracts-library's Smart Wallet and Settings without forking them. Two builder fixes sent upstream ([contracts-library#141](https://github.com/input-output-hk/contracts-library/pull/141)), Writ proposed as a library candidate ([#142](https://github.com/input-output-hk/contracts-library/issues/142)), a MeshJS bug reported ([MeshJS/mesh#891](https://github.com/MeshJS/mesh/issues/891)). How it uses cardano-init: [below](#how-this-uses-cardano-init-and-contracts-library). |
 | **Cost** | A pull is 1.2 KB and 0.49 ADA with reference scripts (12.5 KB and 0.82 without): [Costs](#costs). |
 | **Mainnet** | Same scripts and parameters as preprod; what's left before real money: [Mainnet readiness](#mainnet-readiness). |
 | **What's new** | Everything written during the hackathon, against what is reused: [Built during the hackathon](#built-during-the-hackathon). |
@@ -55,10 +55,6 @@ mint; it stands in for a stablecoin like USDM.
 
 No wallet? The app also opens the live demo account read-only, and every
 step is covered by `just test` on a local devnet.
-
-## Team
-
-- Olupitan Iyanuoluwa Oluwatobi (Miracle), [@miracle352](https://github.com/miracle352)
 
 ## Why
 
@@ -86,7 +82,6 @@ in the library is forked.
 - Each spend by a grant key pays a small fee (default 1 ADA) to Writ's fee
   address, enforced by the validator. The user never pays it; the merchant or
   operator does.
-
 - **Subscriptions run by themselves.** `just keeper` runs as the merchant and
   pulls each grant when its period starts, like a card subscription.
 - **Budgets in any asset.** A grant can cap ADA and tokens at once, for
@@ -208,7 +203,18 @@ and a Pexels stock video. The scaffold's
 gift-card validator, spec and SDK were deleted; `off-chain/src/node.ts` and
 `chain.ts` keep its provider wiring, rewritten for Writ.
 
-## How this fits cardano-init
+## How this uses cardano-init and contracts-library
+
+Back upstream, from building Writ:
+
+- Two builder fixes for contracts-library, with tests:
+  [contracts-library#141](https://github.com/input-output-hk/contracts-library/pull/141).
+- Writ proposed for IOG's contract catalog, where none of the 32 entries
+  covers spending permissions:
+  [contracts-library#142](https://github.com/input-output-hk/contracts-library/issues/142).
+- A MeshJS provider bug: [MeshJS/mesh#891](https://github.com/MeshJS/mesh/issues/891).
+- Every issue we hit, including one that turned out to be by design:
+  [`docs/findings.md`](docs/findings.md).
 
 The project keeps cardano-init's contract between components:
 
@@ -259,10 +265,11 @@ What `just test` covers:
   loads the built site, the app and the checkout against preprod with a test
   wallet (read-only, no keys). `e2e-flows` pulls ADA and tUSD through the app
   as the demo merchant (needs `E2E_MNEMONIC`, so it runs locally only).
+- **Website tests** (`frontend/src/lib/writState.test.ts` and
+  `frontend/api/chain.test.ts`): decoding the real preprod wallet datum, and
+  the Demeter proxy's allowed routes.
 - **CI** runs all of it on every push, devnet and browser smoke test
   included (the badge above).
-- **Website tests** (`frontend/src/lib/writState.test.ts`): decoding the real
-  preprod wallet datum into the grant the site shows.
 
 ## Run the website and app
 
@@ -414,14 +421,10 @@ about. In short:
 - Mutation testing: switching off any one of the rules makes a test fail.
 - A leaked grant key can lose at most one period's budget before the owner
   revokes or freezes it.
-- [`docs/findings.md`](docs/findings.md) lists issues we found in the
-  libraries while building. The two in contracts-library are fixed in
-  [contracts-library#141](https://github.com/input-output-hk/contracts-library/pull/141),
-  with tests; the MeshJS one is reported as
-  [MeshJS/mesh#891](https://github.com/MeshJS/mesh/issues/891).
-- Writ is proposed for IOG's contract catalog as
-  [contracts-library#142](https://github.com/input-output-hk/contracts-library/issues/142):
-  spending permissions aren't covered by any of its 32 entries.
+
+## Team
+
+- Olupitan Iyanuoluwa Oluwatobi (Miracle), [@miracle352](https://github.com/miracle352)
 
 ## License
 
