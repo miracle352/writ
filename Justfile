@@ -39,7 +39,10 @@ test-frontend:
 
 # The one command to run the site locally against preprod: http://localhost:5173
 # (a shortcut to the frontend's own dev mode, not an aggregate of dev modes).
+# On a fresh clone it builds the blueprint first, so the app can build
+# transactions; without Aiken it still starts, read-only, and says why.
 frontend:
+    @if [ ! -f blueprint/plutus.json ] && command -v aiken >/dev/null; then just -f on-chain/Justfile build; fi
     @just -f frontend/Justfile dev
 
 # --- Devnet (Yaci DevKit) ---
