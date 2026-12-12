@@ -422,3 +422,7 @@ about. In short:
 - Writ is proposed for IOG's contract catalog as
   [contracts-library#142](https://github.com/input-output-hk/contracts-library/issues/142):
   spending permissions aren't covered by any of its 32 entries.
+
+## License
+
+Apache-2.0, the same as contracts-library. See [LICENSE](LICENSE).
