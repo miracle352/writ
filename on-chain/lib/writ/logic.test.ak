@@ -539,6 +539,43 @@ test backdating_into_an_old_period_is_rejected() fail {
   run(tx, AsGrant { key: merchant })
 }
 
+/// Periods are fixed blocks of `period` ms counted from the Unix epoch, so a key
+/// can take two full budgets within seconds by pulling on both sides of a
+/// boundary, and never more.
+test stolen_key_takes_at_most_two_budgets_across_a_boundary() {
+  // Just before the day-11 boundary: the full 20 ADA budget of day 10's period.
+  let before = interval.between(11 * day - 60_000, 11 * day - 1_000)
+  let first =
+    pull_tx(base_state(), charged([20_000_000, 0]), ada(20_000_000), merchant, before)
+  // Just after it: a new period, the counter starts again, another 20 ADA.
+  let after = interval.between(11 * day + 1_000, 11 * day + 60_000)
+  let next =
+    WritState {
+      ..base_state(),
+      grants: [Pair(merchant, merchant_grant(12 * day, [20_000_000, 0]))],
+    }
+  let second =
+    pull_tx(charged([20_000_000, 0]), next, ada(20_000_000), merchant, after)
+  run(first, AsGrant { key: merchant }) && run(second, AsGrant { key: merchant })
+}
+
+/// A third pull in the same new period, over the budget by one lovelace.
+test stolen_key_cannot_take_more_after_the_boundary() fail {
+  let after = interval.between(11 * day + 120_000, 11 * day + 180_000)
+  let current =
+    WritState {
+      ..base_state(),
+      grants: [Pair(merchant, merchant_grant(12 * day, [20_000_000, 0]))],
+    }
+  let next =
+    WritState {
+      ..base_state(),
+      grants: [Pair(merchant, merchant_grant(12 * day, [20_000_001, 0]))],
+    }
+  let tx = pull_tx(current, next, ada(1), merchant, after)
+  run(tx, AsGrant { key: merchant })
+}
+
 // ----------------------------------------------------------------------------
 // Owner
 // ----------------------------------------------------------------------------

@@ -204,8 +204,9 @@ Nothing else is restricted: the owner may spend freely and rewrite the state
 | Routing wallet funds out through "change" | Rule 6: every non-wallet output must be a recipient or `fee_address`. |
 | Using another grant's limits | The redeemer names the key, the key must sign, and only that grant is charged. |
 | Revoked key still listed in Settings | Writ rejects it (no grant); the floor alone does not authorise spending. |
-| Leaked grant key | Loss is capped at one period's budget until the owner revokes or freezes. |
-| Leaked owner key | Out of scope for Writ: the admin (cold key) can `Close`. Recommend a different admin key. |
+| Leaked grant key | Loss is capped at two periods' budget (one on each side of a period boundary) until the owner revokes or freezes. |
+| Leaked owner key | Out of scope for Writ. The Smart Wallet admin can `Close`, but in this build the admin is the owner key, so a leaked owner key is a full loss. Production accounts should use a separate cold admin key (off-chain change only). |
+| Grant created just before a period boundary | The first period is shorter than `period`, because periods count from the Unix epoch. Fix planned: a per-grant `start` (changes the script hash). |
 | Junk tokens deposited into the wallet | Not a theft risk (unlisted assets have limit 0) and pulls keep working; a depositor allow-list from the library can block it. |
 | Parking funds at the wallet's script address with the attacker's stake key | Only the NFT-bearing output counts as the wallet, so value moved to any other output at the script address is charged like a payment (and the library's spend check refuses such outputs anyway). |
 | One fee output for pulls from two accounts (double satisfaction) | Rule 6: each account accepts only its own wallet, its grant's recipients and `fee_address` as destinations, so another account's continuation can't sit in the same transaction unless the owner listed it. |

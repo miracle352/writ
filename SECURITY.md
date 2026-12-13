@@ -60,10 +60,9 @@ chain. The code is in `off-chain/src/attack.ts`.
   signer change; these accounts use 0 so testers don't wait. Only the owner
   can propose, so this matters only if the owner key is stolen, and then the
   owner key already controls everything. Mainnet accounts should use a delay.
-- **The owner is one key.** If it is lost or stolen, the account is too. The
-  Smart Wallet supports M-of-N signers; a recovery setup is planned.
-- **A stolen grant key** can take up to one period's budget before the owner
-  freezes or revokes it.
+- **The owner is one key, and in this build it is also the Smart Wallet's admin** (`admin: keyCred(d.owner)` in `off-chain/src/writ.ts`). A stolen owner key can therefore pay out everything, change Settings and close the wallet. The fix is off-chain only: a separate cold admin key that alone can `Close` and `UpdatePermissions`, so a leaked owner key can be cut off by the admin. The Writ validator does not change. A recovery setup (a second signer behind the Settings delay) is planned.
+- **Periods are counted from the Unix epoch, not from the grant.** A 30-day grant's first period ends at the next 30-day boundary since 1970, so it can be shorter than 30 days, and a merchant can pull a full budget twice within days of a subscription starting. The fix is a `start` field in `Grant`, with `period_end = start + ((t - start) / period + 1) * period`. It changes the script hash, so it ships with the next deployment, not in this hackathon build.
+- **A stolen grant key** can take at most two periods' budget before the owner freezes or revokes it: one just before a period boundary and one just after (test: `stolen_key_takes_at_most_two_budgets_across_a_boundary`).
 - **Bounded state:** at most 8 grants, 16 recipients and 8 limits per grant,
   to keep transactions within size and execution limits.
 - **The fee is a flat amount per pull**, set when the account is created.
@@ -73,7 +72,7 @@ chain. The code is in `off-chain/src/attack.ts`.
   attaches the scripts again and spends keep working, only bigger.
 - **The keeper holds the merchant's key.** It can only do what that grant
   allows, so a compromised keeper machine is the same as a stolen grant key:
-  at most one period's budget.
+  at most two periods' budget, as above.
 - **tUSD is not money.** Anyone can mint it; it only stands in for a
   stablecoin on preprod. On mainnet a grant would name a real stablecoin's
   policy, and the validator treats every asset the same way.

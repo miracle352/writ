@@ -32,7 +32,7 @@ Smart Wallet, scaffolded with
 | **Watch** | [The film, 1:55](pitch/writ-film.mp4): the story, then a real attack the Cardano node refuses, tests, costs and how Writ earns. Pitch deck: [PDF](pitch/writ-pitch.pdf). |
 | **What** | A withdraw-0 spender for the library's Smart Wallet: per-key grants with a budget per asset per period, allowed recipients, an expiry, freeze and revoke. Subscriptions, payroll, agent wallets. |
 | **Try it** | [Site](https://writ-main.vercel.app), [app](https://writ-main.vercel.app/app), [checkout](https://writ-main.vercel.app/pay) on preprod. No setup, no API key. |
-| **Proof it works** | CI runs `just build`, `just test` (35 Aiken tests, a 12-step devnet end-to-end test) and a browser test on every push: badge above. Every flow was run on preprod: [transactions](#deployed-on-preprod). |
+| **Proof it works** | CI runs `just build`, `just test` (37 Aiken tests, a 12-step devnet end-to-end test) and a browser test on every push: badge above. Every flow was run on preprod: [transactions](#deployed-on-preprod). |
 | **Security** | Strict destinations against double satisfaction, attack tests, mutation checks: [SECURITY.md](SECURITY.md). Try to cheat it yourself: `just attack` sends a pull that takes 20 tUSD while the datum says 5, and the node refuses it. Unaudited, like the library. |
 | **Tools** | Built on contracts-library's Smart Wallet and Settings without forking them. Two builder fixes sent upstream ([contracts-library#141](https://github.com/input-output-hk/contracts-library/pull/141)), Writ proposed as a library candidate ([#142](https://github.com/input-output-hk/contracts-library/issues/142)), a MeshJS bug reported ([MeshJS/mesh#891](https://github.com/MeshJS/mesh/issues/891)). How it uses cardano-init: [below](#how-this-uses-cardano-init-and-contracts-library). |
 | **Cost** | A pull is 1.2 KB and 0.49 ADA with reference scripts (12.5 KB and 0.82 without): [Costs](#costs). |
@@ -193,7 +193,7 @@ below was written from Dec 10 to Dec 13, in this repo's history.
 |---|---|---|
 | Protocol spec: actors, grants, rules, threat model | `spec/writ.md` | |
 | Writ validator (withdraw-0 spender) and its rules | `on-chain/validators/writ.ak`, `on-chain/lib/writ/logic.ak` | 46 + 244 |
-| 35 on-chain tests: rules, threats, attacks, property tests | `on-chain/lib/writ/logic.test.ak` | 621 |
+| 37 on-chain tests: rules, threats, attacks, property tests | `on-chain/lib/writ/logic.test.ak` | 658 |
 | SDK: accounts, grants, pulls, freeze, close, reference scripts, tUSD | `off-chain/src/writ.ts` | 935 |
 | CLI, keeper (automatic pulls) | `off-chain/src/cli.ts`, `off-chain/Justfile` | 254 |
 | SDK unit tests, devnet end-to-end test (12 steps) | `off-chain/src/writ.test.ts`, `off-chain/src/writ.integration.test.ts` | 394 |
@@ -257,7 +257,7 @@ just test    # on-chain, SDK and website tests, then the devnet end-to-end tests
 
 What `just test` covers:
 
-- **35 on-chain tests** (`on-chain/lib/writ/logic.test.ak`): every rule and
+- **37 on-chain tests** (`on-chain/lib/writ/logic.test.ak`): every rule and
   every threat in the spec (see SECURITY.md), plus property tests on the budget math. Switching
   off any single rule in the validator makes at least one test fail.
 - **SDK tests** (`off-chain/src/writ.test.ts`): the off-chain mirror of the
@@ -429,8 +429,8 @@ about. In short:
   because ADA is fungible. Destinations are now a strict list. The regression
   test is `wallet_funds_cannot_be_swapped_for_submitter_funds`.
 - Mutation testing: switching off any one of the rules makes a test fail.
-- A leaked grant key can lose at most one period's budget before the owner
-  revokes or freezes it.
+- A leaked grant key can lose at most two periods' budget (one on each side
+  of a period boundary) before the owner revokes or freezes it.
 
 ## Team
 
