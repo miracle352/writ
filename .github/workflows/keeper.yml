@@ -11,6 +11,8 @@ on:
   schedule:
     - cron: "*/15 * * * *"
   workflow_dispatch: {}
+  push:
+    branches: [keeper-live]
 
 permissions:
   contents: read
