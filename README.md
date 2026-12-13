@@ -184,6 +184,15 @@ Left before real money:
   recovery-only key and a screen for it in the app.
 - [ ] The keeper run as a service, with retries and alerts.
 
+## Going live
+
+Writ will launch on mainnet after an independent review and contracts-library's
+stable release. Two changes ship with that deployment: a per-grant start time in
+the validator, so the first period is a full period, and a cold admin key by
+default (already supported off-chain: see `off-chain/admin-demo.json`). The
+first use case is subscriptions paid in USDM through the `/pay` checkout. I'm
+applying for the Cardano Foundation's mainnet award from this hackathon.
+
 ## Built during the hackathon
 
 The first commit (`1f3ac93`, Dec 10) is the untouched cardano-init scaffold:
