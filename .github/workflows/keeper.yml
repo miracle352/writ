@@ -1,0 +1,60 @@
+# The keeper, live: one pass every 15 minutes over keeper-live.jobs.json, a
+# preprod account with a grant of 1 ADA an hour to the merchant key. Each pass
+# pulls whatever is due (once an hour) and does nothing otherwise.
+#
+# Secrets: KEEPER_MNEMONIC (the merchant's preprod test wallet), and optionally
+# DEMETER_API_KEY or KOIOS_URL. Without either, public Koios is used.
+
+name: keeper
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: keeper
+  cancel-in-progress: false
+
+jobs:
+  keeper:
+    name: one keeper pass (keeper-live.jobs.json)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Install just
+        uses: extractions/setup-just@v4
+
+      - name: Install Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Install Aiken
+        uses: aiken-lang/setup-aiken@v1
+        with:
+          version: v1.1.24
+
+      # The CLI needs the blueprint bundled into the SDK.
+      - name: Build the validator and the SDK
+        run: |
+          just -f on-chain/Justfile build
+          just -f off-chain/Justfile build
+
+      - name: One keeper pass
+        working-directory: off-chain
+        env:
+          CARDANO_NETWORK: preprod
+          MNEMONIC: ${{ secrets.KEEPER_MNEMONIC }}
+          DEMETER_API_KEY: ${{ secrets.DEMETER_API_KEY }}
+          KOIOS_URL: ${{ secrets.KOIOS_URL || 'https://preprod.koios.rest/api/v1' }}
+        run: |
+          if [ -z "$MNEMONIC" ]; then echo "KEEPER_MNEMONIC is not set"; exit 1; fi
+          just keeper-once keeper-live.jobs.json
