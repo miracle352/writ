@@ -79,7 +79,7 @@ const commands: Record<string, (args: string[]) => Promise<void>> = {
     console.log(`frozen:   ${v.state.frozen}`);
     for (const { key, grant } of v.state.grants) {
       const left = remaining(grant, now).map((l) => (l.policy === "" ? fmtAda(l.amount) : `${l.amount} ${l.policy}${l.name}`));
-      console.log(`grant ${key}\n  to:      ${grant.recipients.join(", ")}\n  left:    ${left.join(", ")} this period (${grant.period / DAY} days)\n  until:   ${new Date(grant.validUntil).toISOString()}`);
+      console.log(`grant ${key}\n  to:      ${grant.recipients.join(", ")}\n  left:    ${left.join(", ")} this period (${grant.period >= DAY ? `${grant.period / DAY} days` : `${grant.period / 3_600_000} hours`})\n  until:   ${new Date(grant.validUntil).toISOString()}`);
     }
   },
 
@@ -120,14 +120,14 @@ const commands: Record<string, (args: string[]) => Promise<void>> = {
     await send(provider, "apply  ", await a.applyMembers());
   },
 
-  /** grant <key hash> <recipient> <ada per period> [period days] [valid days] */
+  /** grant <key hash> <recipient> <ada per period> [period: days, or 1h / 30m] [valid days] */
   async grant([key, recipient, perPeriod, periodDays = "30", validDays = "365"]) {
     if (!key || !recipient || !perPeriod) die("usage: grant <key hash> <recipient> <ada per period> [period days] [valid days]");
     const { account: a, provider } = await account();
     const built = await a.grant(key, {
       recipients: [recipient],
       limits: [{ ...LOVELACE, amount: BigInt(ada(perPeriod)[0]!.quantity) }],
-      period: Number(periodDays) * DAY,
+      period: periodMs(periodDays),
       validUntil: (await chainTime(provider)) + Number(validDays) * DAY,
     });
     await send(provider, "grant", built);
@@ -225,6 +225,7 @@ const commands: Record<string, (args: string[]) => Promise<void>> = {
     console.log(`keeper for key ${key}: ${jobs.length} account(s), ${Number(seconds) > 0 ? `every ${seconds}s` : "one pass"}`);
     for (;;) {
       const now = await chainTime(s.provider);
+      let failed = 0;
       for (const job of jobs) {
         const a = new WritAccount({ provider: s.provider, network: s.network, wallet: s.wallet, deployment: job.deployment });
         const tag = a.scripts.walletAddress.slice(0, 20) + "…";
@@ -242,9 +243,14 @@ const commands: Record<string, (args: string[]) => Promise<void>> = {
           // The ledger's own reason sits in `cause`; the outer message only says it refused.
           // Retrying on the next pass is safe: the validator caps what one period can take.
           console.log(`${tag} failed: ${describe(e)}`);
+          failed++;
         }
       }
-      if (Number(seconds) <= 0) return;
+      // A single pass (cron, CI) reports failure through its exit code.
+      if (Number(seconds) <= 0) {
+        if (failed > 0) process.exit(1);
+        return;
+      }
       await new Promise((r) => setTimeout(r, Number(seconds) * 1000));
     }
   },
@@ -262,6 +268,14 @@ const commands: Record<string, (args: string[]) => Promise<void>> = {
     await send(provider, "pay", await a.ownerPay(to, ada(amount)));
   },
 };
+
+/** A period in ms: "30" (days), "1h" or "30m". */
+function periodMs(v: string): number {
+  const m = /^(\d+(?:\.\d+)?)([hm]?)$/.exec(v.trim());
+  if (!m) die(`Bad period "${v}": use days (30), hours (1h) or minutes (30m).`);
+  const n = Number(m[1]);
+  return Math.round(m[2] === "h" ? n * 3_600_000 : m[2] === "m" ? n * 60_000 : n * DAY);
+}
 
 function describe(e: unknown): string {
   const msg = e instanceof Error ? e.message : String(e);
