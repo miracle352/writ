@@ -10,11 +10,11 @@ budget like "up to 20 USDM every 30 days, only to this address, until
 June". The chain enforces it. The money stays in your account until it is
 actually pulled, and you can freeze or revoke any key in one transaction.
 
+**[Watch the film (1:55)](pitch/writ-film.mp4)**: the story, then a real
+attack the Cardano node refuses. Every product shot is a real preprod
+transaction.
+
 [![A frame from the Writ film: a customer approves a grant on the live checkout](docs/img/film.jpg)](pitch/writ-film.mp4)
-
-**[Watch the film (1:55)](pitch/writ-film.mp4)**. Every product shot in it is a real preprod transaction.
-
-[![Writ's website, with a live grant from preprod written out as a document](docs/img/site.jpg)](https://writ-main.vercel.app)
 
 | The app: a grant in ADA and tUSD, as its holder sees it | The checkout, priced in tUSD |
 |---|---|
@@ -29,27 +29,21 @@ Smart Wallet, scaffolded with
 
 | | |
 |---|---|
-| **Watch** | [The film, 1:55](pitch/writ-film.mp4): the story, then a real attack the Cardano node refuses, tests, costs and how Writ earns. Pitch deck: [PDF](pitch/writ-pitch.pdf). |
-| **What** | A withdraw-0 spender for the library's Smart Wallet: per-key grants with a budget per asset per period, allowed recipients, an expiry, freeze and revoke. Subscriptions, payroll, agent wallets. |
-| **Try it** | [Site](https://writ-main.vercel.app), [app](https://writ-main.vercel.app/app), [checkout](https://writ-main.vercel.app/pay) on preprod. No setup, no API key. |
-| **Proof it works** | CI runs `just build`, `just test` (37 Aiken tests, a 12-step devnet end-to-end test) and a browser test on every push: badge above. Every flow was run on preprod: [transactions](#deployed-on-preprod). |
-| **Running on its own** | A scheduled GitHub Action runs the keeper every 15 minutes against a preprod account with a grant of 1 ADA an hour, and it pulls once an hour with nobody clicking: [keeper runs](https://github.com/miracle352/writ/actions/workflows/keeper.yml). The site shows the last pull. |
-| **Security** | Strict destinations against double satisfaction, attack tests, mutation checks: [SECURITY.md](SECURITY.md). Try to cheat it yourself: `just attack` sends a pull that takes 20 tUSD while the datum says 5, and the node refuses it. Unaudited, like the library. |
-| **Tools** | Built on contracts-library's Smart Wallet and Settings without forking them. The SDK is on npm: [`writ-off-chain`](https://www.npmjs.com/package/writ-off-chain). Two builder fixes sent upstream ([contracts-library#141](https://github.com/input-output-hk/contracts-library/pull/141)), Writ proposed as a library candidate ([#142](https://github.com/input-output-hk/contracts-library/issues/142)), a MeshJS bug reported ([MeshJS/mesh#891](https://github.com/MeshJS/mesh/issues/891)). How it uses cardano-init: [below](#how-this-uses-cardano-init-and-contracts-library). |
-| **Cost** | A pull is 1.2 KB and 0.49 ADA with reference scripts (12.5 KB and 0.82 without): [Costs](#costs). |
-| **Mainnet** | Same scripts and parameters as preprod; what's left before real money: [Mainnet readiness](#mainnet-readiness). |
+| **What** | A withdraw-0 spender for the library's Smart Wallet: per-key grants with a budget per asset per period, allowed recipients, an expiry, freeze and revoke. Subscriptions first; payroll and agent wallets on the same primitive. |
+| **Try it** | [Site](https://writ-main.vercel.app), [app](https://writ-main.vercel.app/app), [checkout](https://writ-main.vercel.app/pay) on preprod. No setup, no API key. Pitch: [deck](pitch/writ-pitch.pdf), [film](pitch/writ-film.mp4). |
+| **It works** | `just build && just test`: 37 Aiken tests, SDK tests and a devnet end-to-end run, plus a browser test, on every push (badge above). Every flow ran on preprod: [transactions](#deployed-on-preprod). A [scheduled keeper](https://github.com/miracle352/writ/actions/workflows/keeper.yml) pulls 1 ADA an hour from a live account with nobody clicking; the site shows the last pull. |
+| **Security** | Strict destinations against double satisfaction, attack tests, mutation checks, a cold admin key: [SECURITY.md](SECURITY.md). `just attack` sends a pull that takes 20 tUSD while its datum says 5; the node refuses it. Unaudited, like the library. |
+| **Tools** | contracts-library's Smart Wallet and Settings, not forked. SDK on npm: [`writ-off-chain`](https://www.npmjs.com/package/writ-off-chain). Upstream: [contracts-library#141](https://github.com/input-output-hk/contracts-library/pull/141) (two fixes), [#142](https://github.com/input-output-hk/contracts-library/issues/142) (Writ as a candidate), [MeshJS/mesh#891](https://github.com/MeshJS/mesh/issues/891). |
+| **Cost and mainnet** | A pull is 1.2 KB and 0.49 ADA ([Costs](#costs)). Same scripts and parameters as mainnet; what's left before real money: [Mainnet readiness](#mainnet-readiness), [Going live](#going-live). |
 | **What's new** | Everything written during the hackathon, against what is reused: [Built during the hackathon](#built-during-the-hackathon). |
-| **Run it** | `just build && just test`, then `just frontend`. |
 
 ## Try it in five minutes
 
-1. Install [Lace](https://www.lace.io) or [Eternl](https://eternl.io), switch it
-   to **preprod**, and get test ADA from the
-   [faucet](https://docs.cardano.org/cardano-testnets/tools/faucet). If the
+1. Install a CIP-30 wallet such as [Lace](https://www.lace.io) or
+   [Eternl](https://eternl.io), switch it to **preprod**, and get test ADA from
+   the [faucet](https://docs.cardano.org/cardano-testnets/tools/faucet). If the
    faucet won't send any, [open an issue](https://github.com/miracle352/writ/issues/new?title=tADA%20please&body=My%20preprod%20address:%20)
-   with your preprod address and I'll send some. I tested with Lace and
-   Eternl; other CIP-30 wallets (Vespr, Typhon, …) should work but I haven't
-   tried them.
+   with your preprod address and I'll send some.
 2. Open [the checkout for a sample merchant](https://writ-main.vercel.app/pay?to=addr_test1qzteeet76fjpfzdqa4z7uyqq7xjrm6dxpk6qm00nvnpsltct5h08xjqnry4c770aj0qm40gy5wqkujpeucaguwk3zf7qxyf7hq&ada=6&every=30&months=12&name=Demo%20merchant)
    and approve it: two signatures create an account that holds the
    merchant's grant and your funds.
@@ -182,7 +176,8 @@ Left before real money:
 - [ ] Recovery for a lost owner key. Today: add a second signer you keep
   offline, through the delayed signer change shown above. Still to build: a
   recovery-only key and a screen for it in the app.
-- [ ] The keeper run as a service, with retries and alerts.
+- [ ] The keeper as a hosted service with alerts. Today it runs on a
+  schedule in GitHub Actions and retries on its next pass.
 
 ## Going live
 
@@ -204,14 +199,14 @@ below was written from Dec 10 to Dec 13, in this repo's history.
 | Protocol spec: actors, grants, rules, threat model | `spec/writ.md` | |
 | Writ validator (withdraw-0 spender) and its rules | `on-chain/validators/writ.ak`, `on-chain/lib/writ/logic.ak` | 46 + 244 |
 | 37 on-chain tests: rules, threats, attacks, property tests | `on-chain/lib/writ/logic.test.ak` | 658 |
-| SDK: accounts, grants, pulls, freeze, close, reference scripts, tUSD | `off-chain/src/writ.ts` | 935 |
-| CLI, keeper (automatic pulls) | `off-chain/src/cli.ts`, `off-chain/Justfile` | 254 |
-| SDK unit tests, devnet end-to-end test (12 steps) | `off-chain/src/writ.test.ts`, `off-chain/src/writ.integration.test.ts` | 394 |
-| Website, app (`/app`), checkout (`/pay`) | `frontend/src/` | ~5,700 |
+| SDK: accounts, grants, pulls, freeze, close, cold admin, `isSubscribed`, reference scripts, tUSD (on npm as `writ-off-chain`) | `off-chain/src/writ.ts` | 1,013 |
+| CLI, keeper, `just attack` (a lying pull the node refuses) | `off-chain/src/cli.ts`, `off-chain/src/attack.ts` | 402 |
+| SDK tests, a test pinning every deployed account's addresses, devnet end-to-end test | `off-chain/src/*.test.ts` | 558 |
+| Website, app (`/app`), checkout and link builder (`/pay`) | `frontend/src/` | ~6,500 |
 | Demeter proxy (keeps the key server-side) and its tests | `frontend/api/` | 145 |
-| Browser tests (smoke in CI, real pulls locally) | `frontend/e2e/` | 240 |
-| CI: build, devnet tests, browser test on every push | `.github/workflows/test.yml` | |
-| Pitch deck, security notes, tool findings | `pitch/`, `SECURITY.md`, `docs/findings.md` | |
+| Browser tests (smoke in CI, real pulls locally) | `frontend/e2e/` | 241 |
+| CI on every push, and the keeper every 15 minutes | `.github/workflows/` | |
+| Pitch deck, film, security notes, tool findings | `pitch/`, `SECURITY.md`, `docs/findings.md` | |
 | Two fixes sent upstream to contracts-library, with tests | [contracts-library#141](https://github.com/input-output-hk/contracts-library/pull/141) | |
 
 Reused, not mine: the Smart Wallet and Settings validators and their
@@ -407,14 +402,21 @@ just create-account                 # owner: Settings + Smart Wallet + Writ
 just deposit 100                    # fund it
 just whoami                         # (merchant) print your key hash
 just add-key <merchant key hash>    # owner: add it to the signer list
-just grant <key hash> <merchant address> 20 30   # 20 ADA every 30 days
+just grant <key hash> <merchant address> 20 30   # 20 ADA every 30 days (or 1h, 30m)
 just pull <merchant address> 8      # merchant: pull within the grant
 just status                         # balance, signers, what each grant has left
 just freeze | just unfreeze | just revoke <key hash>
 just publish-refs | just reclaim-refs  # owner: cheap pulls, deposit back
 just close                          # owner: end every grant, get everything back
 just mint-tusd 100                  # preprod test dollars, for token grants
+just attack 20 5 <account file>     # grant holder: try to cheat; the node refuses
 ```
+
+**A cold admin key.** `just create-account <fee address> <fee ada> <delay ms>
+<admin key hash>` (with `ADMIN_MNEMONIC` set, since the admin co-signs the
+creation) makes a separate key the wallet's admin. That key alone can close
+the wallet and take its funds with `just admin-close`, which cuts off a
+leaked owner key. See `off-chain/admin-demo.json` and SECURITY.md.
 
 **Subscriptions.** As the merchant, run the keeper. It pulls every grant you
 hold when its period starts, and does nothing in between:
@@ -427,7 +429,9 @@ just keeper 0 keeper.json           # one pass, for cron
 `keeper.json` is a list of `{ "account": <file or deployment>, "to"?, "ada"? }`
 (see `keeper.example.json`); without `ada` it pulls the grant's full limit.
 On preprod, `keeper-demo.json` holds a 2 ADA every 5 minutes grant that the
-keeper collected at each period start.
+keeper collected at each period start. `keeper-live.json` is the account the
+scheduled workflow (`.github/workflows/keeper.yml`) pulls 1 ADA an hour
+from, with `just keeper-once`.
 
 ## Add Writ to your shop
 
