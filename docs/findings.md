@@ -1,7 +1,7 @@
-# Findings in the tools we used
+# Findings in the tools I used
 
-Things we ran into while building Writ on cardano-init and contracts-library
-v0.2.0 (Aiken package v0.1.0). Each has a reproduction and what we did about it.
+Things I ran into while building Writ on cardano-init and contracts-library
+v0.2.0 (Aiken package v0.1.0). Each has a reproduction and what I did about it.
 
 ## 1. `proposeParts` cannot grow a Settings value past its min-UTxO
 
@@ -62,7 +62,7 @@ v0.2.0 (Aiken package v0.1.0). Each has a reproduction and what we did about it.
 - **Not a bug:** Koios does this on purpose. Unauthenticated browser requests
   are blocked for CORS, and requests with a Bearer token get the headers
   ([koios-artifacts#397](https://github.com/cardano-community/koios-artifacts/issues/397)).
-  We didn't report it again.
+  I didn't report it again.
 - **What Writ does:** the site calls its own `/koios` path, forwarded by Vite
   locally and by `frontend/vercel.json` when deployed, so visitors need no
   token. The hosted site uses Demeter (via `/chain`) by default anyway.

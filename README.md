@@ -10,6 +10,10 @@ budget like "up to 20 USDM every 30 days, only to this address, until
 June". The chain enforces it. The money stays in your account until it is
 actually pulled, and you can freeze or revoke any key in one transaction.
 
+[![A frame from the Writ film: a customer approves a grant on the live checkout](docs/img/film.jpg)](pitch/writ-film.mp4)
+
+**[Watch the film (1:55)](pitch/writ-film.mp4)**. Every product shot in it is a real preprod transaction.
+
 [![Writ's website, with a live grant from preprod written out as a document](docs/img/site.jpg)](https://writ-main.vercel.app)
 
 | The app: a grant in ADA and tUSD, as its holder sees it | The checkout, priced in tUSD |
@@ -25,10 +29,11 @@ Smart Wallet, scaffolded with
 
 | | |
 |---|---|
+| **Watch** | [The film, 1:55](pitch/writ-film.mp4): the story, then a real attack the Cardano node refuses, tests, costs and how Writ earns. Pitch deck: [PDF](pitch/writ-pitch.pdf). |
 | **What** | A withdraw-0 spender for the library's Smart Wallet: per-key grants with a budget per asset per period, allowed recipients, an expiry, freeze and revoke. Subscriptions, payroll, agent wallets. |
 | **Try it** | [Site](https://writ-main.vercel.app), [app](https://writ-main.vercel.app/app), [checkout](https://writ-main.vercel.app/pay) on preprod. No setup, no API key. |
 | **Proof it works** | CI runs `just build`, `just test` (35 Aiken tests, a 12-step devnet end-to-end test) and a browser test on every push: badge above. Every flow was run on preprod: [transactions](#deployed-on-preprod). |
-| **Security** | Strict destinations against double satisfaction, attack tests, mutation checks: [SECURITY.md](SECURITY.md). Unaudited, like the library. |
+| **Security** | Strict destinations against double satisfaction, attack tests, mutation checks: [SECURITY.md](SECURITY.md). Try to cheat it yourself: `just attack` sends a pull that takes 20 tUSD while the datum says 5, and the node refuses it. Unaudited, like the library. |
 | **Tools** | Built on contracts-library's Smart Wallet and Settings without forking them. Two builder fixes sent upstream ([contracts-library#141](https://github.com/input-output-hk/contracts-library/pull/141)), Writ proposed as a library candidate ([#142](https://github.com/input-output-hk/contracts-library/issues/142)), a MeshJS bug reported ([MeshJS/mesh#891](https://github.com/MeshJS/mesh/issues/891)). How it uses cardano-init: [below](#how-this-uses-cardano-init-and-contracts-library). |
 | **Cost** | A pull is 1.2 KB and 0.49 ADA with reference scripts (12.5 KB and 0.82 without): [Costs](#costs). |
 | **Mainnet** | Same scripts and parameters as preprod; what's left before real money: [Mainnet readiness](#mainnet-readiness). |
@@ -41,7 +46,9 @@ Smart Wallet, scaffolded with
    to **preprod**, and get test ADA from the
    [faucet](https://docs.cardano.org/cardano-testnets/tools/faucet). If the
    faucet won't send any, [open an issue](https://github.com/miracle352/writ/issues/new?title=tADA%20please&body=My%20preprod%20address:%20)
-   with your preprod address and we'll send some.
+   with your preprod address and I'll send some. I tested with Lace and
+   Eternl; other CIP-30 wallets (Vespr, Typhon, …) should work but I haven't
+   tried them.
 2. Open [the checkout for a sample merchant](https://writ-main.vercel.app/pay?to=addr_test1qzteeet76fjpfzdqa4z7uyqq7xjrm6dxpk6qm00nvnpsltct5h08xjqnry4c770aj0qm40gy5wqkujpeucaguwk3zf7qxyf7hq&ada=6&every=30&months=12&name=Demo%20merchant)
    and approve it: two signatures create an account that holds the
    merchant's grant and your funds.
@@ -136,7 +143,7 @@ devnet/      Yaci DevKit local chain for the end-to-end tests
 frontend/    The website and app (Vite + React), using the SDK in the browser
 pitch/       Pitch deck (PDF and its HTML source)
 spec/        Protocol specification
-docs/        Findings in the tools we used
+docs/        Findings in the tools I used
 ```
 
 ## Mainnet readiness
@@ -171,7 +178,9 @@ Left before real money:
 - [ ] An independent review of Writ, and contracts-library's stable release.
 - [ ] Grants in real stablecoins (USDM, USDA) in place of tUSD. The
   validator already treats every asset the same way.
-- [ ] Recovery for a lost owner key (a second signer behind the delay).
+- [ ] Recovery for a lost owner key. Today: add a second signer you keep
+  offline, through the delayed signer change shown above. Still to build: a
+  recovery-only key and a screen for it in the app.
 - [ ] The keeper run as a service, with retries and alerts.
 
 ## Built during the hackathon
@@ -195,7 +204,7 @@ below was written from Dec 10 to Dec 13, in this repo's history.
 | Pitch deck, security notes, tool findings | `pitch/`, `SECURITY.md`, `docs/findings.md` | |
 | Two fixes sent upstream to contracts-library, with tests | [contracts-library#141](https://github.com/input-output-hk/contracts-library/pull/141) | |
 
-Reused, not ours: the Smart Wallet and Settings validators and their
+Reused, not mine: the Smart Wallet and Settings validators and their
 off-chain builders ([contracts-library](https://github.com/input-output-hk/contracts-library)
 v0.1.0 / `@contracts-library/meshjs` 0.2.0), MeshJS, Aiken's stdlib, Yaci
 DevKit, and cardano-init's devnet component and scripts. The website uses
@@ -214,7 +223,7 @@ Back upstream, from building Writ:
   covers spending permissions:
   [contracts-library#142](https://github.com/input-output-hk/contracts-library/issues/142).
 - A MeshJS provider bug: [MeshJS/mesh#891](https://github.com/MeshJS/mesh/issues/891).
-- Every issue we hit, including one that turned out to be by design:
+- Every issue I hit, including one that turned out to be by design:
   [`docs/findings.md`](docs/findings.md).
 
 The project keeps cardano-init's contract between components:
@@ -411,11 +420,11 @@ keeper collected at each period start.
 ## Security
 
 [`SECURITY.md`](SECURITY.md) lists what a grant key can and can't do, every
-attack we checked (including double satisfaction and parking funds at the
-wallet's script address), the test that covers each, and the limits we know
+attack I checked (including double satisfaction and parking funds at the
+wallet's script address), the test that covers each, and the limits I know
 about. In short:
 
-- Our devnet test caught a flaw in the first design: allowing "change"
+- My devnet test caught a flaw in the first design: allowing "change"
   outputs as long as the submitter's own inputs covered them can be gamed,
   because ADA is fungible. Destinations are now a strict list. The regression
   test is `wallet_funds_cannot_be_swapped_for_submitter_funds`.

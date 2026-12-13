@@ -455,7 +455,7 @@ export function Developers() {
               </li>
               <li>
                 <a className="chip on-dark" href={`${REPO_URL}/blob/main/docs/findings.md`} target="_blank" rel="noreferrer">
-                  What we found in the libraries
+                  What I found in the libraries
                 </a>
               </li>
             </ul>

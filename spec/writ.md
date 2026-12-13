@@ -140,7 +140,7 @@ Nothing else is restricted: the owner may spend freely and rewrite the state
    can be paid from the wallet itself, within the lovelace limit.
 
    > Design note: a first version allowed "other" outputs as long as the
-   > transaction's non-wallet inputs covered them. Our devnet test showed it
+   > transaction's non-wallet inputs covered them. My devnet test showed it
    > is unsound: value is fungible, so a submitter can send its own funds to
    > an allowed recipient and the wallet's funds to anyone, and the totals
    > still balance. Only a strict destination list is safe. The test
