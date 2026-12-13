@@ -401,8 +401,9 @@ function TxToast({ tx, onClose }: { tx: TxState; onClose: () => void }) {
 
 /** A server-side check that gates content on an active grant, for the merchant's key. */
 function gateExample(merchantKey: string): string {
-  return `import { KoiosProvider } from "@meshsdk/core";
-import { isSubscribed } from "writ-off-chain"; // off-chain/ in the Writ repo
+  return `// npm install writ-off-chain @meshsdk/core
+import { KoiosProvider } from "@meshsdk/core";
+import { isSubscribed } from "writ-off-chain";
 
 const provider = new KoiosProvider("preprod");
 const MERCHANT_KEY = "${merchantKey}";

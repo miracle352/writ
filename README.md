@@ -35,7 +35,7 @@ Smart Wallet, scaffolded with
 | **Proof it works** | CI runs `just build`, `just test` (37 Aiken tests, a 12-step devnet end-to-end test) and a browser test on every push: badge above. Every flow was run on preprod: [transactions](#deployed-on-preprod). |
 | **Running on its own** | A scheduled GitHub Action runs the keeper every 15 minutes against a preprod account with a grant of 1 ADA an hour, and it pulls once an hour with nobody clicking: [keeper runs](https://github.com/miracle352/writ/actions/workflows/keeper.yml). The site shows the last pull. |
 | **Security** | Strict destinations against double satisfaction, attack tests, mutation checks: [SECURITY.md](SECURITY.md). Try to cheat it yourself: `just attack` sends a pull that takes 20 tUSD while the datum says 5, and the node refuses it. Unaudited, like the library. |
-| **Tools** | Built on contracts-library's Smart Wallet and Settings without forking them. Two builder fixes sent upstream ([contracts-library#141](https://github.com/input-output-hk/contracts-library/pull/141)), Writ proposed as a library candidate ([#142](https://github.com/input-output-hk/contracts-library/issues/142)), a MeshJS bug reported ([MeshJS/mesh#891](https://github.com/MeshJS/mesh/issues/891)). How it uses cardano-init: [below](#how-this-uses-cardano-init-and-contracts-library). |
+| **Tools** | Built on contracts-library's Smart Wallet and Settings without forking them. The SDK is on npm: [`writ-off-chain`](https://www.npmjs.com/package/writ-off-chain). Two builder fixes sent upstream ([contracts-library#141](https://github.com/input-output-hk/contracts-library/pull/141)), Writ proposed as a library candidate ([#142](https://github.com/input-output-hk/contracts-library/issues/142)), a MeshJS bug reported ([MeshJS/mesh#891](https://github.com/MeshJS/mesh/issues/891)). How it uses cardano-init: [below](#how-this-uses-cardano-init-and-contracts-library). |
 | **Cost** | A pull is 1.2 KB and 0.49 ADA with reference scripts (12.5 KB and 0.82 without): [Costs](#costs). |
 | **Mainnet** | Same scripts and parameters as preprod; what's left before real money: [Mainnet readiness](#mainnet-readiness). |
 | **What's new** | Everything written during the hackathon, against what is reused: [Built during the hackathon](#built-during-the-hackathon). |
@@ -431,11 +431,17 @@ on your site:
 When a customer approves, the checkout sends them to your `return` URL with
 their account in `writ_account`. Keep it with the customer, and check it on
 your server before serving paid content. `isSubscribed` reads the chain and
-needs no wallet:
+needs no wallet. The SDK is on npm as
+[`writ-off-chain`](https://www.npmjs.com/package/writ-off-chain), with the
+validator inside:
+
+```sh
+npm install writ-off-chain @meshsdk/core
+```
 
 ```js
 import { KoiosProvider } from "@meshsdk/core";
-import { isSubscribed } from "writ-off-chain"; // off-chain/ in this repo
+import { isSubscribed } from "writ-off-chain";
 
 const provider = new KoiosProvider("preprod");
 const MERCHANT_KEY = "<your key hash>"; // `just whoami`
