@@ -1,4 +1,4 @@
-import { appendFileSync, existsSync } from "node:fs";
+import { appendFileSync, existsSync, writeSync } from "node:fs";
 
 import { config as loadDotenv } from "dotenv";
 import { type BuiltTx, MeshWallet, YaciProvider } from "@meshsdk/core";
@@ -39,8 +39,10 @@ const canRun = indexerUrl !== "" && hasBundledBlueprint();
 const t0 = Date.now();
 const step = (msg: string) => {
   const line = `[writ e2e +${Math.round((Date.now() - t0) / 1000)}s] ${msg}\n`;
-  process.stderr.write(line);
-  // Vitest holds stderr until the test ends; set WRIT_E2E_LOG to follow live.
+  // Straight to the real stderr: vitest holds process.stderr until the test
+  // ends, so a run that hangs would otherwise never show where it stopped.
+  writeSync(2, line);
+  // Set WRIT_E2E_LOG to also keep the steps in a file.
   if (process.env.WRIT_E2E_LOG) appendFileSync(process.env.WRIT_E2E_LOG, line);
 };
 
@@ -97,7 +99,10 @@ const lovelace = (n: bigint) => [{ unit: "lovelace", quantity: n.toString() }];
 const DAY = 86_400_000;
 
 (canRun ? describe : describe.skip)("Writ on a Yaci devnet", () => {
-  it("enforces a merchant grant end to end", { timeout: 900_000 }, async () => {
+  // A normal run takes about 90 s. On a busy machine the devnet sometimes
+  // stalls; a stalled attempt fails after 5 minutes and runs once more from
+  // scratch (new wallets, new account). Every assertion still has to pass.
+  it("enforces a merchant grant end to end", { timeout: 300_000, retry: 1 }, async () => {
     const provider = new YaciProvider(indexerUrl, adminUrl);
     const owner = await newWallet(provider, ["10", "5000", "5000"]);
     const merchant = await newWallet(provider, ["10", "500"]);
