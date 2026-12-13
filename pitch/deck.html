@@ -145,11 +145,11 @@ tr.total td { font-weight: 700; border-top: 3px solid var(--ink); border-bottom:
   <h2 style="max-width:22ch">Live on preprod, and built to be checked.</h2>
   <div class="cols c4" style="margin-top:80px">
     <div class="block"><div class="big">37</div><p>on-chain tests, with property tests and attack cases. Switching off any one rule makes a test fail.</p></div>
-    <div class="block"><div class="big">12</div><p>devnet steps end to end on every push in CI, plus a browser test of the live app.</p></div>
-    <div class="block"><div class="big">1</div><p>real exploit found by my own end-to-end test and closed before deployment.</p></div>
+    <div class="block"><div class="big">16</div><p>devnet steps end to end on every push in CI, plus a browser test of the live app.</p></div>
+    <div class="block"><div class="big">0</div><p>tUSD moved when I attacked it on preprod: a pull taking 20 while its datum said 5. The Cardano node refused it. Run it yourself: <code>just attack</code>.</p></div>
     <div class="block"><div class="big">2</div><p>fixes sent to contracts-library with tests (#141), and Writ proposed for IOG's contract catalog (#142).</p></div>
   </div>
-  <p class="lede" style="font-size:28px; margin-top:70px">Every flow runs on preprod today, at writ-main.vercel.app: subscribe in ADA or tUSD, automatic monthly collection, freeze, revoke, close with a full refund.</p>
+  <p class="lede" style="font-size:28px; margin-top:56px">Every flow runs on preprod today: subscribe in ADA or tUSD, a keeper that collects on its own, freeze, revoke, close with a full refund, and a cold admin key.</p>
   <div class="foot"><span>Writ</span><span>Proof</span></div>
 </section>
 
@@ -231,7 +231,7 @@ tr.total td { font-weight: 700; border-top: 3px solid var(--ink); border-bottom:
   <h2>Who pays first, and how I reach them.</h2>
   <div class="cols c3" style="margin-top:64px; gap:56px">
     <div class="block rule-top"><h3>First customers</h3><p>Products that already bill in ADA every month by hand: API and infrastructure plans, memberships and paywalls, DAO contributor pay. They feel the pain today.</p></div>
-    <div class="block rule-top"><h3>How I reach them</h3><p>A checkout link needs no integration, so a merchant can try it in five minutes. The SDK is open source. Ecosystem introductions through IOG and the Cardano Foundation, and wallets that show grants natively.</p></div>
+    <div class="block rule-top"><h3>How I reach them</h3><p>A checkout link needs no integration, so a merchant can try it in five minutes. Gating content is <code>npm install writ-off-chain</code> and a 10-line check. Ecosystem introductions through IOG and the Cardano Foundation, and wallets that show grants natively.</p></div>
     <div class="block rule-top"><h3>What I measure</h3><p>Merchants live, subscribers per merchant, and monthly volume pulled. The first goal: three pilot merchants collecting real payments within eight weeks of mainnet.</p></div>
   </div>
   <p class="lede" style="margin-top:64px; font-size:30px; max-width:62ch">Then the bigger markets on the same primitive: payroll tools, team budgets, and AI agents that need a spending limit instead of a key.</p>
@@ -243,7 +243,7 @@ tr.total td { font-weight: 700; border-top: 3px solid var(--ink); border-bottom:
   <h2 style="max-width:20ch">Next: mainnet, with the Cardano Foundation ship bounty.</h2>
   <div class="cols c3" style="margin-top:64px; gap:56px">
     <div class="block rule-top"><div class="num" style="font-size:44px">Weeks 1–4</div><h3>Review and harden</h3><p>An independent review of the Writ validator. Fix the library issues I found together with the contracts-library team. Mainnet waits for its stable release.</p></div>
-    <div class="block rule-top"><div class="num" style="font-size:44px">Weeks 4–6</div><h3>Real money</h3><p>Grants in USDM and USDA in place of the test dollar. A signer-change delay and recovery keys for real accounts. The keeper hardened into a service.</p></div>
+    <div class="block rule-top"><div class="num" style="font-size:44px">Weeks 4–6</div><h3>Real money</h3><p>Grants in USDM and USDA in place of the test dollar. A per-grant start time, so the first period is a full one. A cold admin key and a signer-change delay on every real account. The keeper hardened into a service.</p></div>
     <div class="block rule-top"><div class="num" style="font-size:44px">Weeks 6–8</div><h3>Launch</h3><p>The app and checkout on mainnet, three pilot merchants, and Merchant Pro in beta: scheduled pulls running on Demeter.</p></div>
   </div>
   <p class="lede" style="margin-top:64px; font-size:32px; max-width:58ch">The <b>$5,000 bounty</b> pays for the review, before any real ADA touches the validator. I fund the rest by building. What else would speed it up: pilot merchants, and a wallet that shows grants natively.</p>
