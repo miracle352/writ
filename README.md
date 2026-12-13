@@ -164,6 +164,7 @@ would be the wrong call. What is ready:
 | Reference scripts published | `90fd6dea68f6e828e7be2df5cbf1f12202e88975d1bf23fe60ce01fc6e626849` |
 | Merchant pulls 5 tUSD (1,146 bytes) | `c1562089bff9e09a4d7023ec3d4c2367007ef4a4a7d86a6dfe8f87d2030cfe84` |
 | Owner proposes a new signer; applying it is refused until 24 hours later | `54edef29d1e752e9058f4b6c85dcf1cb8485cba5cc87f5f6199d4b4272f94990` |
+| 24 hours later, the owner applies it: the account now has three signers | `6e316705e31eee614709b56bf603377894b016325f3f708b88042d27b17f2ffb` |
 
 Left before real money:
 
