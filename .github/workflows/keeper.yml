@@ -1,6 +1,11 @@
-# The keeper, live: one pass every 15 minutes over keeper-live.jobs.json, a
+# The keeper, live: a pass every 15 minutes over keeper-live.jobs.json, a
 # preprod account with a grant of 1 ADA an hour to the merchant key. Each pass
 # pulls whatever is due (once an hour) and does nothing otherwise.
+#
+# GitHub's cron is best-effort and can skip hours, so each run keeps the keeper
+# going: a pass every 15 minutes for about 5.5 hours, then it starts the next
+# run of this workflow. The schedule below is only a backup. To stop the
+# keeper, cancel the running job or disable this workflow in the Actions tab.
 #
 # Secrets: KEEPER_MNEMONIC (the merchant's preprod test wallet), and optionally
 # DEMETER_API_KEY or KOIOS_URL. Without either, public Koios is used.
@@ -14,6 +19,8 @@ on:
 
 permissions:
   contents: read
+  # Only to start the next run of this workflow when this one ends.
+  actions: write
 
 concurrency:
   group: keeper
@@ -23,7 +30,7 @@ jobs:
   keeper:
     name: one keeper pass (keeper-live.jobs.json)
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v5
         with:
@@ -57,4 +64,18 @@ jobs:
           KOIOS_URL: ${{ secrets.KOIOS_URL || 'https://preprod.koios.rest/api/v1' }}
         run: |
           if [ -z "$MNEMONIC" ]; then echo "KEEPER_MNEMONIC is not set"; exit 1; fi
-          just keeper-once keeper-live.jobs.json
+          failed=0
+          for pass in $(seq 1 22); do
+            echo "pass $pass at $(date -u +%H:%M) UTC"
+            just keeper-once keeper-live.jobs.json || failed=$((failed + 1))
+            if [ "$pass" -lt 22 ]; then sleep 900; fi
+          done
+          echo "$failed failed pass(es)"
+          [ "$failed" -eq 0 ]
+
+      # Not after a cancel, so cancelling a run stops the keeper.
+      - name: Start the next run
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run keeper.yml --repo "${{ github.repository }}" --ref main
