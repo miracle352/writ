@@ -12,7 +12,7 @@ actually pulled, and you can freeze or revoke any key in one transaction.
 
 **The film (1:53)**: the story, then a real attack the Cardano node refuses.
 Every product shot is a real preprod transaction.
-([Full quality](pitch/writ-film.mp4))
+([Full quality](pitch/writ-film.mp4) · [launch post on X](https://x.com/ThePythonBoy352/status/2132115091189383174))
 
 https://github.com/user-attachments/assets/6c49573f-7bd7-4e01-bdc1-0a4edb47f123
 
