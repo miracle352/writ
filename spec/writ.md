@@ -58,7 +58,7 @@ Writ uses all of this unchanged (no fork):
 | Actor        | Role |
 |--------------|------|
 | Owner        | Holds an owner key listed in Writ's state. Unrestricted: may spend anything and may change Writ's state (grant, revoke, freeze). |
-| Admin        | The Smart Wallet admin credential (ideally a cold key). Can `Close` the wallet and change its scripts. Not part of Writ. |
+| Admin        | The Smart Wallet admin credential: the owner key by default, or a separate cold key named at creation (`admin` in the deployment). Can `Close` the wallet and change its scripts. Not part of Writ. |
 | Grant holder | Holds a key with a grant (merchant, agent, operator). May spend only within its grant. |
 | Fee collector| The Writ operator. Receives a fixed fee on each spend made by a grant holder. |
 
@@ -175,7 +175,8 @@ Nothing else is restricted: the owner may spend freely and rewrite the state
 | Freeze / unfreeze | owner         | Zero-outflow `Spend` (`AsOwner`) setting `frozen`. Instant. |
 | Deposit           | anyone        | Smart Wallet `Deposit` (Writ is not involved). |
 | Owner spend       | owner         | `Spend` (`AsOwner`). |
-| Close             | admin         | One transaction: Smart Wallet `Close` (NFT burned; Writ unregisters, which its `publish` handler allows because the wallet input is spent and not continued), Settings `Close`, and the reference-script outputs spent back. Funds and all deposits return to the owner; every grant ends. |
+| Close             | owner + admin (one key by default) | One transaction: Smart Wallet `Close` (NFT burned; Writ unregisters, which its `publish` handler allows because the wallet input is spent and not continued), Settings `Close`, and the reference-script outputs spent back. Funds and all deposits return to the owner; every grant ends. |
+| Admin close       | admin         | Smart Wallet `Close` alone (NFT burned, Writ unregisters), signed by the admin only; the wallet's funds go to the admin. Settings and reference scripts stay with the owner. For a cold admin cutting off a leaked owner key. |
 | Publish reference scripts | owner | Off-chain only, no validator involved: the wallet and Writ scripts go into outputs at a native-script address that only the owner key unlocks (`sig(owner)`). Spends then reference them instead of carrying them. Reclaiming spends those outputs back to the owner. Writ's rules don't depend on how a script is provided. |
 | Keeper pull       | grant holder  | An ordinary Pull, made by an off-chain keeper once per period: nothing is pulled if the grant was already charged in the current period, or has expired. The chain enforces the same rules as for any pull. |
 
@@ -205,7 +206,7 @@ Nothing else is restricted: the owner may spend freely and rewrite the state
 | Using another grant's limits | The redeemer names the key, the key must sign, and only that grant is charged. |
 | Revoked key still listed in Settings | Writ rejects it (no grant); the floor alone does not authorise spending. |
 | Leaked grant key | Loss is capped at two periods' budget (one on each side of a period boundary) until the owner revokes or freezes. |
-| Leaked owner key | Out of scope for Writ. The Smart Wallet admin can `Close`, but in this build the admin is the owner key, so a leaked owner key is a full loss. Production accounts should use a separate cold admin key (off-chain change only). |
+| Leaked owner key | Out of scope for Writ. The Smart Wallet admin can `Close`. With owner = admin (the default) a leaked owner key is a full loss. With a separate cold admin key (supported off-chain; created `13170468…`, closed by the admin alone `2a917e05…` on preprod) the admin can close the wallet and take its funds without the owner. |
 | Grant created just before a period boundary | The first period is shorter than `period`, because periods count from the Unix epoch. Fix planned: a per-grant `start` (changes the script hash). |
 | Junk tokens deposited into the wallet | Not a theft risk (unlisted assets have limit 0) and pulls keep working; a depositor allow-list from the library can block it. |
 | Parking funds at the wallet's script address with the attacker's stake key | Only the NFT-bearing output counts as the wallet, so value moved to any other output at the script address is charged like a payment (and the library's spend check refuses such outputs anyway). |

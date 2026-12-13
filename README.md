@@ -384,6 +384,8 @@ Subscriptions and checkout:
 | Keeper collects the first 5 tUSD from it | `ca33d8c53fa60373318504a58ca3a984af78696776107399762411e41de50f96` |
 | Owner closes it from the app: 3 ADA, 10 tUSD and every deposit back, one transaction | `dd29e7300f957024d3d4737abc1f18b01e1af34a921dedaee02352d906459a2c` |
 | Owner closes the keeper demo account from the CLI (`just close keeper-demo.json`) | `6139dcab02c524c46f6723dce5439c63b3b6bfbb3a33b0184968cc0165723114` |
+| Account created with a separate cold admin key, owner and admin both signing (`admin-demo.json`) | `13170468bbfdda9c009c3f530fcca879c702c2133ceab8e73ec23de93bc1a30b` |
+| The cold admin closes that wallet alone, with no owner signature (`just admin-close admin-demo.json`) | `2a917e05c0c8a56396b5f35ababff92b10712ef0ecab8552ad48d4d94b662be6` |
 
 ## Use it from the command line
 
