@@ -211,7 +211,9 @@ const commands: Record<string, (args: string[]) => Promise<void>> = {
           const to = job.to ?? g.grant.recipients[0]!;
           await send(s.provider, `${tag} pull ${due.map((d) => fmtAsset(d.unit, BigInt(d.quantity))).join(" + ")}`, await a.pull(key, to, due));
         } catch (e) {
-          console.log(`${tag} failed: ${e instanceof Error ? e.message : String(e)}`);
+          // The ledger's own reason sits in `cause`; the outer message only says it refused.
+          // Retrying on the next pass is safe: the validator caps what one period can take.
+          console.log(`${tag} failed: ${describe(e)}`);
         }
       }
       if (Number(seconds) <= 0) return;
@@ -232,6 +234,14 @@ const commands: Record<string, (args: string[]) => Promise<void>> = {
     await send(provider, "pay", await a.ownerPay(to, ada(amount)));
   },
 };
+
+function describe(e: unknown): string {
+  const msg = e instanceof Error ? e.message : String(e);
+  const cause = e instanceof Error ? (e as { cause?: unknown }).cause : undefined;
+  if (cause === undefined) return msg;
+  const why = cause instanceof Error ? cause.message : typeof cause === "string" ? cause : JSON.stringify(cause);
+  return `${msg}\n  ledger said: ${why.slice(0, 600)}`;
+}
 
 type KeeperJob = { deployment: WritDeployment; to?: string; ada?: number };
 
