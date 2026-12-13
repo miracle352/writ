@@ -1,6 +1,21 @@
 import { describe, expect, it } from "vitest";
 
-import { chargeGrant, duePull, type Grant, LOVELACE, netOutflow, periodEnd, remaining } from "./writ.js";
+import { serializeData } from "@meshsdk/core";
+import { walletDatumToData } from "@contracts-library/meshjs";
+import {
+  accountScripts,
+  chargeGrant,
+  duePull,
+  type Grant,
+  isSubscribed,
+  LOVELACE,
+  netOutflow,
+  periodEnd,
+  remaining,
+  stateToData,
+  type WritDeployment,
+  type WritState,
+} from "./writ.js";
 
 // Unit tests for the SDK's mirror of the on-chain budget rules
 // (on-chain/lib/writ/logic.ak). The SDK refuses to build a pull the
@@ -118,5 +133,77 @@ describe("mainnet readiness", () => {
     expect(main.walletAddress.startsWith("addr1")).toBe(true);
     expect(test.walletAddress.startsWith("addr_test1")).toBe(true);
     expect(main.refHolder.address.startsWith("addr1")).toBe(true);
+  });
+});
+
+// isSubscribed reads the wallet datum from chain; here a fake provider serves
+// one built the same way the SDK writes it.
+describe("isSubscribed", () => {
+  const MERCHANT = "979ce57ed2641489a0ed45ee1000f1a43de9a60db40dbdf364c30faf";
+  const OWNER = "c733cc8d0b6bb9e416feefb3e044748653931dd69e0894aa12c5895e";
+  const TO = "addr_test1qzteeet76fjpfzdqa4z7uyqq7xjrm6dxpk6qm00nvnpsltct5h08xjqnry4c770aj0qm40gy5wqkujpeucaguwk3zf7qxyf7hq";
+  const account: WritDeployment = {
+    settingsSeed: { txHash: "be9b47bd0cfde585edf00669af45ddb9d61e1e4a799dc97a704f97f83f715cb4", outputIndex: 0 },
+    walletSeed: { txHash: "116a30242606ebceea06d32676ffba3d4dfa2a904da205aea0daeb591644fd40", outputIndex: 0 },
+    owner: OWNER,
+    applyDelay: 0,
+    feeAddress: TO,
+    actionFee: 1_000_000n,
+  };
+  const scripts = accountScripts(account, 0);
+  const providerFor = (state: WritState) => ({
+    fetchAddressUTxOs: async () => [
+      {
+        input: { txHash: "00".repeat(32), outputIndex: 0 },
+        output: {
+          address: scripts.walletAddress,
+          amount: [{ unit: "lovelace", quantity: "10000000" }, { unit: scripts.walletUnit, quantity: "1" }],
+          plutusData: serializeData(
+            walletDatumToData({ spenders: [{ scriptHash: scripts.writHash, data: stateToData(state) }], depositors: [] }),
+          ),
+        },
+      },
+    ],
+  });
+  const withGrant = (over: Partial<Grant> = {}, frozen = false): WritState => ({
+    owners: [OWNER],
+    frozen,
+    grants: [{ key: MERCHANT, grant: grant({ recipients: [TO], ...over }) }],
+  });
+  const check = (state: WritState, now = day10) =>
+    isSubscribed({ provider: providerFor(state), network: "preprod", account, merchantKey: MERCHANT, now });
+
+  it("is active with the full budget left in a fresh period", async () => {
+    const s = await check(withGrant());
+    expect(s.active).toBe(true);
+    expect(s.remaining.map((r) => r.amount)).toEqual([20_000_000n, 50n]);
+    expect(s.periodEndsAt).toBe(11 * DAY);
+    expect(s.validUntil).toBe(100 * DAY);
+  });
+
+  it("is not active when the wallet is frozen", async () => {
+    const s = await check(withGrant({}, true));
+    expect(s.active).toBe(false);
+    expect(s.remaining.map((r) => r.amount)).toEqual([0n, 0n]);
+  });
+
+  it("is not active once the grant has expired", async () => {
+    const s = await check(withGrant({ validUntil: 5 * DAY }));
+    expect(s.active).toBe(false);
+    expect(s.validUntil).toBe(5 * DAY);
+  });
+
+  it("is not active when the grant was revoked", async () => {
+    const s = await check({ owners: [OWNER], frozen: false, grants: [] });
+    expect(s).toEqual({ active: false, remaining: [], periodEndsAt: null, validUntil: null });
+  });
+
+  it("stays active with nothing left when this period's budget is used up", async () => {
+    const s = await check(withGrant({ periodEnd: 11 * DAY, spent: [20_000_000n, 50n] }));
+    expect(s.active).toBe(true);
+    expect(s.remaining.map((r) => r.amount)).toEqual([0n, 0n]);
+    // The next period starts fresh.
+    const next = await check(withGrant({ periodEnd: 11 * DAY, spent: [20_000_000n, 50n] }), 11 * DAY + 1_000);
+    expect(next.remaining.map((r) => r.amount)).toEqual([20_000_000n, 50n]);
   });
 });

@@ -369,6 +369,56 @@ export function remaining(grant: Grant, now: number): Allowance[] {
   return grant.limits.map((l, i) => ({ ...l, amount: l.amount - (same ? grant.spent[i]! : 0n) }));
 }
 
+/** Where a merchant's grant stands right now. */
+export type Subscription = {
+  /** The grant exists, the wallet is not frozen, and it has not expired. */
+  active: boolean;
+  /** What the merchant can still pull this period (zero if inactive). */
+  remaining: Allowance[];
+  /** When the current period ends (POSIX ms), or null if there is no grant. */
+  periodEndsAt: number | null;
+  /** When the grant expires (POSIX ms), or null if there is no grant. */
+  validUntil: number | null;
+};
+
+/** The subscription a merchant key holds in a decoded WritState. */
+export function subscriptionStatus(state: WritState, merchantKey: string, now: number): Subscription {
+  const entry = state.grants.find((g) => g.key === merchantKey);
+  if (!entry) return { active: false, remaining: [], periodEndsAt: null, validUntil: null };
+  const g = entry.grant;
+  const active = !state.frozen && now < g.validUntil;
+  return {
+    active,
+    remaining: active ? remaining(g, now) : g.limits.map((l) => ({ ...l, amount: 0n })),
+    periodEndsAt: periodEnd(now, g.period),
+    validUntil: g.validUntil,
+  };
+}
+
+/**
+ * Is a customer's account subscribed to this merchant? Reads the account's
+ * Writ state from chain; needs no wallet. For gating content on a server:
+ * `if (!(await isSubscribed({ provider, network, account, merchantKey })).active) deny()`.
+ */
+export async function isSubscribed(input: {
+  provider: Pick<IFetcher, "fetchAddressUTxOs">;
+  network: NetworkInput;
+  /** The customer's account (its deployment JSON). */
+  account: WritDeployment;
+  /** The merchant's payment key hash (the grant key). */
+  merchantKey: string;
+  now?: number;
+}): Promise<Subscription> {
+  const networkId = networkConfig(input.network).networkId === 1 ? 1 : 0;
+  const scripts = accountScripts(input.account, networkId);
+  const [walletUtxo] = await input.provider.fetchAddressUTxOs(scripts.walletAddress, scripts.walletUnit);
+  if (!walletUtxo?.output.plutusData) throw new Error("Account not found on chain");
+  const walletJson = deserializeDatum<J>(walletUtxo.output.plutusData);
+  const entry = (walletJson.fields?.[0]?.map ?? []).find(({ k }) => bytes(k) === scripts.writHash);
+  if (!entry) throw new Error("Writ is not installed on this wallet");
+  return subscriptionStatus(stateFromJson(entry.v, networkId), input.merchantKey, input.now ?? Date.now());
+}
+
 /**
  * What a subscription keeper should pull now: nothing if the grant has
  * expired or was already charged this period, else `plan` (default: the full
