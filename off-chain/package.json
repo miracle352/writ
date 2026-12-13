@@ -1,7 +1,28 @@
 {
   "name": "writ-off-chain",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Writ off-chain SDK: scoped spending permissions for the contracts-library Smart Wallet",
+  "license": "Apache-2.0",
+  "author": "Olupitan Iyanuoluwa Oluwatobi (Miracle) <miracledoxxed@gmail.com>",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/miracle352/writ.git",
+    "directory": "off-chain"
+  },
+  "homepage": "https://github.com/miracle352/writ#readme",
+  "bugs": {
+    "url": "https://github.com/miracle352/writ/issues"
+  },
+  "keywords": [
+    "cardano",
+    "smart-wallet",
+    "spending-permissions",
+    "subscriptions",
+    "allowance",
+    "meshjs",
+    "aiken",
+    "writ"
+  ],
   "type": "module",
   "main": "./dist/index.js",
   "module": "./dist/index.js",
@@ -31,7 +52,8 @@
     "prestart": "npm run bundle-blueprint",
     "start": "tsx src/cli.ts",
     "pretest": "npm run bundle-blueprint",
-    "test": "vitest run --passWithNoTests"
+    "test": "vitest run --passWithNoTests",
+    "prepublishOnly": "node scripts/check-publish.mjs"
   },
   "dependencies": {
     "@contracts-library/meshjs": "0.2.0",
