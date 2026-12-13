@@ -10,11 +10,11 @@ budget like "up to 20 USDM every 30 days, only to this address, until
 June". The chain enforces it. The money stays in your account until it is
 actually pulled, and you can freeze or revoke any key in one transaction.
 
-**[Watch the film (1:53)](pitch/writ-film.mp4)**: the story, then a real
-attack the Cardano node refuses. Every product shot is a real preprod
-transaction.
+**The film (1:53)**: the story, then a real attack the Cardano node refuses.
+Every product shot is a real preprod transaction.
+([Full quality](pitch/writ-film.mp4))
 
-[![A frame from the Writ film: a customer approves a grant on the live checkout](docs/img/film.jpg)](pitch/writ-film.mp4)
+https://github.com/user-attachments/assets/6c49573f-7bd7-4e01-bdc1-0a4edb47f123
 
 | The app: a grant in ADA and tUSD, as its holder sees it | The checkout, priced in tUSD |
 |---|---|
@@ -30,7 +30,7 @@ Smart Wallet, scaffolded with
 | | |
 |---|---|
 | **What** | A withdraw-0 spender for the library's Smart Wallet: per-key grants with a budget per asset per period, allowed recipients, an expiry, freeze and revoke. Subscriptions first; payroll and agent wallets on the same primitive. |
-| **Try it** | [Site](https://writ-main.vercel.app), [app](https://writ-main.vercel.app/app), [checkout](https://writ-main.vercel.app/pay) on preprod. No setup, no API key. Pitch: [deck](pitch/writ-pitch.pdf), [film](pitch/writ-film.mp4). |
+| **Try it** | [Site](https://writ-main.vercel.app), [app](https://writ-main.vercel.app/app), [checkout](https://writ-main.vercel.app/pay) on preprod. No setup, no API key. Pitch: [deck](pitch/writ-pitch.pdf), [film](https://github.com/user-attachments/assets/6c49573f-7bd7-4e01-bdc1-0a4edb47f123). |
 | **It works** | `just build && just test`: 37 Aiken tests, SDK tests and a devnet end-to-end run, plus a browser test, on every push (badge above). Every flow ran on preprod: [transactions](#deployed-on-preprod). A [scheduled keeper](https://github.com/miracle352/writ/actions/workflows/keeper.yml) pulls 1 ADA an hour from a live account with nobody clicking; the site shows the last pull. |
 | **Security** | Strict destinations against double satisfaction, attack tests, mutation checks, a cold admin key: [SECURITY.md](SECURITY.md). `just attack` sends a pull that takes 20 tUSD while its datum says 5; the node refuses it. Unaudited, like the library. |
 | **Tools** | contracts-library's Smart Wallet and Settings, not forked. SDK on npm: [`writ-off-chain`](https://www.npmjs.com/package/writ-off-chain). Upstream: [contracts-library#141](https://github.com/input-output-hk/contracts-library/pull/141) (two fixes), [#142](https://github.com/input-output-hk/contracts-library/issues/142) (Writ as a candidate), [MeshJS/mesh#891](https://github.com/MeshJS/mesh/issues/891). |
