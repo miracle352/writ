@@ -10,7 +10,7 @@ budget like "up to 20 USDM every 30 days, only to this address, until
 June". The chain enforces it. The money stays in your account until it is
 actually pulled, and you can freeze or revoke any key in one transaction.
 
-**[Watch the film (1:55)](pitch/writ-film.mp4)**: the story, then a real
+**[Watch the film (1:53)](pitch/writ-film.mp4)**: the story, then a real
 attack the Cardano node refuses. Every product shot is a real preprod
 transaction.
 
