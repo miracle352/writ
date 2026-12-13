@@ -18,6 +18,13 @@ export const DEPLOYMENT = {
   actionFeeAda: 1,
 };
 
+/** The account the scheduled keeper (.github/workflows/keeper.yml) pulls from
+ * every hour, and the transactions that set it up (not pulls). */
+export const KEEPER_LIVE = {
+  walletAddress: "addr_test1wzz58cmcsszg3wujgckuhjf48knjtux2tvc237zumhajdmqkt8wwy",
+  setupTxs: ["116a3024", "78dcb368", "94085971", "efda7c3d", "e23ae0af"],
+};
+
 export const KOIOS_URL = (env.VITE_KOIOS_URL || "/koios").replace(/\/$/, "");
 
 /** What each known transaction did (by hash prefix), so the ledger can name it. */

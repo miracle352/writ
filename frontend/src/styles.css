@@ -2528,3 +2528,37 @@ textarea.field {
     padding: 9px 0;
   }
 }
+
+/* ---- keeper pulse: the scheduled keeper's last pull ---------------------- */
+.keeper-pulse {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6em;
+  padding: 0.45em 0.95em;
+  border-radius: 999px;
+  font: 500 var(--step--1) / 1.2 var(--sans);
+  color: var(--ink-2);
+  background: var(--paper-2);
+  border: 1px solid var(--rule);
+  text-decoration: none;
+}
+.keeper-pulse:hover { border-color: var(--ink-3); }
+.keeper-pulse:focus-visible { outline: 2px solid var(--seal); outline-offset: 2px; }
+.keeper-pulse-dot {
+  width: 0.55em;
+  height: 0.55em;
+  border-radius: 50%;
+  background: #2f8a5b;
+  box-shadow: 0 0 0 0 rgba(47, 138, 91, 0.45);
+  animation: keeper-pulse 2.4s ease-out infinite;
+}
+@keyframes keeper-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(47, 138, 91, 0.45); }
+  70%, 100% { box-shadow: 0 0 0 0.6em rgba(47, 138, 91, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .keeper-pulse-dot { animation: none; }
+}
+.keeper-strip { width: var(--wrap); margin: 1.25rem auto 0; }
+.app-main > .keeper-pulse { margin-bottom: 1.25rem; }
+.keeper-strip:empty { display: none; }

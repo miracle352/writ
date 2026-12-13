@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import KeeperPulse from "../components/KeeperPulse";
 import type { Asset } from "@meshsdk/core";
 import {
   type AccountView,
@@ -172,6 +173,7 @@ export default function AppShell() {
       </header>
 
       <main className="app-main">
+        <KeeperPulse />
         {!blueprintReady && (
           <p className="banner error">
             The validators aren't built yet, so the app can't work out account addresses. Run{" "}

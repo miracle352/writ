@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import KeeperPulse from "./components/KeeperPulse";
 import { useAccount } from "./useAccount";
 import { WritDoc } from "./components/WritDoc";
 import { Clauses, Developers, Lifecycle, Live, Uses } from "./components/Sections";
@@ -101,6 +102,9 @@ export default function App() {
       </header>
 
       <main id="main">
+        <div className="keeper-strip">
+          <KeeperPulse />
+        </div>
         <Clauses />
         <Lifecycle />
         <Live load={load} onRefresh={refresh} />
