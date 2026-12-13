@@ -399,6 +399,23 @@ function TxToast({ tx, onClose }: { tx: TxState; onClose: () => void }) {
 
 /* ------------------------------------------------------------ Link builder */
 
+/** A server-side check that gates content on an active grant, for the merchant's key. */
+function gateExample(merchantKey: string): string {
+  return `import { KoiosProvider } from "@meshsdk/core";
+import { isSubscribed } from "writ-off-chain"; // off-chain/ in the Writ repo
+
+const provider = new KoiosProvider("preprod");
+const MERCHANT_KEY = "${merchantKey}";
+
+// writ_account: the JSON your return URL received, saved with the customer
+export async function canRead(writAccount) {
+  const a = JSON.parse(writAccount);
+  const account = { ...a, actionFee: BigInt(a.actionFee) };
+  const sub = await isSubscribed({ provider, network: "preprod", account, merchantKey: MERCHANT_KEY });
+  return sub.active; // also: sub.remaining, sub.periodEndsAt, sub.validUntil
+}`;
+}
+
 function LinkBuilder() {
   const [name, setName] = useState("");
   const [to, setTo] = useState("");
@@ -420,6 +437,8 @@ function LinkBuilder() {
   const ok = check && !("error" in check);
   const link = `${window.location.origin}/pay?${q.toString()}`;
   const button = `<a href="${link.replace(/&/g, "&amp;")}" style="display:inline-block;padding:12px 20px;border-radius:999px;background:#0f1a2e;color:#f4f5f2;font:600 15px system-ui,sans-serif;text-decoration:none">Subscribe with Writ</a>`;
+  const plainLink = `<a href="${link.replace(/&/g, "&amp;")}">Subscribe with Writ</a>`;
+  const server = gateExample(ok ? (check as Request).key : "<your key hash>");
   const copy = (what: string, text: string) =>
     navigator.clipboard?.writeText(text).then(() => {
       setCopied(what);
@@ -506,6 +525,29 @@ function LinkBuilder() {
             When a customer approves, the checkout sends them back with their account details in <code>writ_account</code>.
             Open that account in the app with this wallet to pull payments.
           </p>
+        </section>
+      )}
+
+      {ok && (
+        <section className="builder-out site-box">
+          <h2>For your site</h2>
+          <p className="muted small">A plain link to paste anywhere in your HTML:</p>
+          <div className="out-row">
+            <code className="out-code">{plainLink}</code>
+            <button className="btn-line" onClick={() => copy("plain", plainLink)}>
+              {copied === "plain" ? "Copied" : "Copy HTML"}
+            </button>
+          </div>
+          <p className="muted small">
+            On your server, keep the <code>writ_account</code> a customer comes back with, and check it before serving
+            paid content. <code>isSubscribed</code> reads the chain; it needs no wallet and no key.
+          </p>
+          <div className="out-row">
+            <pre className="out-code out-pre">{server}</pre>
+            <button className="btn-line" onClick={() => copy("server", server)}>
+              {copied === "server" ? "Copied" : "Copy code"}
+            </button>
+          </div>
         </section>
       )}
     </main>

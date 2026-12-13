@@ -418,6 +418,40 @@ just keeper 0 keeper.json           # one pass, for cron
 On preprod, `keeper-demo.json` holds a 2 ADA every 5 minutes grant that the
 keeper collected at each period start.
 
+## Add Writ to your shop
+
+Make a link at [writ-main.vercel.app/pay](https://writ-main.vercel.app/pay)
+(it also shows these snippets with your own address filled in), then put it
+on your site:
+
+```html
+<a href="https://writ-main.vercel.app/pay?to=YOUR_ADDRESS&amp;ada=6&amp;every=30&amp;months=12&amp;name=Your%20Shop&amp;return=https://your-site.example/subscribed">Subscribe with Writ</a>
+```
+
+When a customer approves, the checkout sends them to your `return` URL with
+their account in `writ_account`. Keep it with the customer, and check it on
+your server before serving paid content. `isSubscribed` reads the chain and
+needs no wallet:
+
+```js
+import { KoiosProvider } from "@meshsdk/core";
+import { isSubscribed } from "writ-off-chain"; // off-chain/ in this repo
+
+const provider = new KoiosProvider("preprod");
+const MERCHANT_KEY = "<your key hash>"; // `just whoami`
+
+export async function canRead(writAccount) {
+  const a = JSON.parse(writAccount);
+  const account = { ...a, actionFee: BigInt(a.actionFee) };
+  const sub = await isSubscribed({ provider, network: "preprod", account, merchantKey: MERCHANT_KEY });
+  return sub.active; // also: sub.remaining, sub.periodEndsAt, sub.validUntil
+}
+```
+
+`active` means the grant exists, the account isn't frozen and the grant
+hasn't expired. A customer who has used up this period's budget is still
+active; `remaining` shows what is left.
+
 ## Security
 
 [`SECURITY.md`](SECURITY.md) lists what a grant key can and can't do, every

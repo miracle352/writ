@@ -2562,3 +2562,8 @@ textarea.field {
 .keeper-strip { width: var(--wrap); margin: 1.25rem auto 0; }
 .app-main > .keeper-pulse { margin-bottom: 1.25rem; }
 .keeper-strip:empty { display: none; }
+.out-pre {
+  margin: 0;
+  white-space: pre-wrap;
+  line-height: 1.5;
+}
