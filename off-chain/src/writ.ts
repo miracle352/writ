@@ -107,8 +107,14 @@ export type WritDeployment = {
   settingsSeed: { txHash: string; outputIndex: number };
   /** UTxO spent to mint the wallet NFT. */
   walletSeed: { txHash: string; outputIndex: number };
-  /** Owner payment key hash: owns Writ, proposes/applies Settings changes, admin. */
+  /** Owner payment key hash: owns Writ, proposes/applies Settings changes, and is the admin unless `admin` is set. */
   owner: string;
+  /**
+   * Smart Wallet admin key hash, if not the owner: a cold key that alone can
+   * close the wallet (see `adminClose`). Fixed at creation, part of the wallet
+   * script. Absent means the owner is the admin, as in every earlier account.
+   */
+  admin?: string;
   /** Minimum ms between proposing a new signer and applying it. */
   applyDelay: number;
   /** Where the per-action fee goes, and how much it is (lovelace). */
@@ -278,7 +284,7 @@ export function accountScripts(d: WritDeployment, networkId: 0 | 1) {
     settingsPolicy,
     settingsTokenName: SETTINGS_TOKEN_NAME,
     walletTokenName: WALLET_TOKEN_NAME,
-    admin: keyCred(d.owner),
+    admin: keyCred(d.admin ?? d.owner),
   });
   const walletHash = resolveScriptHash(wallet.code, wallet.version);
   const writ: PlutusScript = {
@@ -550,6 +556,8 @@ export async function launchAccountSettings(
      * grants `mintAccount` will create, so they work without a propose/apply.
      */
     grantKeys?: string[];
+    /** A cold admin key hash for the Smart Wallet; default: the owner. */
+    admin?: string;
   },
 ): Promise<{ built: BuiltTx; partial: Omit<WritDeployment, "walletSeed"> }> {
   const builder = new TxBuilder({ network: input.network, provider: input.provider as never });
@@ -563,6 +571,7 @@ export async function launchAccountSettings(
     applyDelay: input.applyDelay,
     feeAddress: input.feeAddress,
     actionFee: input.actionFee,
+    ...(input.admin !== undefined && input.admin !== owner ? { admin: input.admin } : {}),
   };
   const settings = settingsScript(settingsParamsFor({ ...partial, walletSeed: partial.settingsSeed }));
   const networkId = networkConfig(input.network).networkId === 1 ? 1 : 0;
@@ -634,7 +643,7 @@ export async function mintAccount(
     walletTokenName: WALLET_TOKEN_NAME,
     seedUtxo: toMeshUtxo(seed),
     datum,
-    admin: keyCred(deployment.owner),
+    admin: keyCred(deployment.admin ?? deployment.owner),
     registerScripts: [s.writ],
     networkId,
   });
@@ -742,12 +751,31 @@ export class WritAccount {
         script: this.scripts.wallet,
         walletTokenName: WALLET_TOKEN_NAME,
         walletUtxo: v.walletUtxo,
-        admin: owner,
+        admin: keyCred(this.deployment.admin ?? this.deployment.owner),
         deregisterScripts: [this.scripts.writ],
       }),
       ...closeParts({ script: this.scripts.settings, settingsUtxo: v.settingsUtxo, applyAuth: owner }),
       ...held.map((utxo) => spend.native({ utxo, script: this.scripts.refHolder.scriptCbor })),
     ] as PartEntry[]);
+  }
+
+  /**
+   * The admin closes the wallet alone: burns the NFT, deregisters Writ and
+   * takes everything the wallet holds, with no owner signature. This is how a
+   * cold admin cuts off a leaked owner key. The Settings instance and any
+   * reference scripts stay with the owner (`close` takes them back).
+   */
+  async adminClose(): Promise<BuiltTx> {
+    const v = await this.view();
+    return this.build(
+      walletCloseParts({
+        script: this.scripts.wallet,
+        walletTokenName: WALLET_TOKEN_NAME,
+        walletUtxo: v.walletUtxo,
+        admin: keyCred(this.deployment.admin ?? this.deployment.owner),
+        deregisterScripts: [this.scripts.writ],
+      }) as PartEntry[],
+    );
   }
 
   // --- Reference scripts --------------------------------------------------------

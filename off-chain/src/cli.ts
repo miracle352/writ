@@ -2,7 +2,7 @@
 // Uses MNEMONIC as "your" wallet: the owner for owner commands, the grant
 // holder for `pull`. The account it acts on is saved in writ-account.json.
 
-import type { Asset, BuiltTx } from "@meshsdk/core";
+import { MeshWallet, type Asset, type BuiltTx } from "@meshsdk/core";
 
 import { lyingPull } from "./attack.js";
 import { hasBundledBlueprint } from "./blueprint.js";
@@ -28,6 +28,14 @@ const ada = (n: string): Asset[] => [{ unit: "lovelace", quantity: (BigInt(Math.
 const fmtAda = (lovelace: bigint) => `${Number(lovelace) / 1e6} ADA`;
 const fmtAsset = (unit: string, qty: bigint) =>
   unit === "lovelace" ? fmtAda(qty) : unit === TEST_DOLLAR_UNIT ? `${Number(qty) / 1e6} tUSD` : `${qty} ${unit.slice(0, 8)}…`;
+
+/** A wallet from a mnemonic in an extra variable (e.g. ADMIN_MNEMONIC), or null if unset. */
+async function walletFrom(words: string | undefined, provider: ChainProvider, networkId: number): Promise<MeshWallet | null> {
+  if (!words?.trim()) return null;
+  const w = new MeshWallet({ networkId: networkId as 0 | 1, fetcher: provider, submitter: provider, key: { type: "mnemonic", words: words.trim().split(/\s+/) } });
+  await w.init();
+  return w;
+}
 
 function die(msg: string): never {
   console.error(msg);
@@ -84,18 +92,26 @@ const commands: Record<string, (args: string[]) => Promise<void>> = {
   },
 
   /** create-account [fee address] [fee in ADA] [apply delay in ms] */
-  async "create-account"([feeAddress, feeAda = "1", applyDelay = "0"]) {
-    const { wallet, provider, network } = await setup();
-    const fee = feeAddress ?? (await wallet.getChangeAddress());
+  /** create-account [fee address] [fee ada] [apply delay ms] [admin key hash: a cold admin, default the owner] */
+  async "create-account"([feeAddress, feeAda = "1", applyDelay = "0", admin]) {
+    const { env, wallet, provider, network } = await setup();
+    const fee = feeAddress || (await wallet.getChangeAddress());
+    if (admin && !/^[0-9a-f]{56}$/.test(admin)) die("admin must be a 56-character key hash (`just whoami` with the admin's wallet)");
     const base = { provider, network, wallet };
     const launched = await launchAccountSettings({
       ...base,
       applyDelay: Number(applyDelay),
       feeAddress: fee,
       actionFee: BigInt(Math.round(Number(feeAda) * 1e6)),
+      admin: admin || undefined,
     });
+    // A cold admin must co-sign the wallet's creation: it is named in the wallet script.
+    const adminWallet = admin ? await walletFrom(process.env.ADMIN_MNEMONIC, provider, env.networkId) : null;
+    if (admin && !adminWallet) die("A cold admin co-signs the account's creation: set ADMIN_MNEMONIC to the admin's words.");
+    if (adminWallet && keyHashOf(await adminWallet.getChangeAddress()) !== admin) die("ADMIN_MNEMONIC is not the admin key given.");
     await send(provider, "settings", launched.built);
     const minted = await mintAccount({ ...base, partial: launched.partial });
+    if (adminWallet) await minted.built.sign({ signers: [adminWallet] });
     await send(provider, "wallet  ", minted.built);
     saveDeployment(minted.deployment);
     console.log(`Saved ${ACCOUNT_FILE}. Fund it with \`just deposit <ada>\`.`);
@@ -177,6 +193,18 @@ const commands: Record<string, (args: string[]) => Promise<void>> = {
   },
 
   /** reclaim-refs: owner takes the reference-script deposits back. */
+  /** admin-close [file]: as the account's cold admin (MNEMONIC is the admin key), close the wallet alone and take its funds. */
+  async "admin-close"([file = ACCOUNT_FILE]) {
+    const s = await setup();
+    const deployment = loadDeployment(file);
+    if (!deployment) die(`No ${file}.`);
+    const a = new WritAccount({ provider: s.provider, network: s.network, wallet: s.wallet, deployment });
+    const me = keyHashOf(await s.wallet.getChangeAddress());
+    if (me !== (deployment.admin ?? deployment.owner)) die(`This wallet (${me}) is not the account's admin.`);
+    await send(s.provider, "admin close", await a.adminClose());
+    console.log("The wallet is closed and its funds are in the admin's wallet. Settings stay with the owner.");
+  },
+
   async "reclaim-refs"() {
     const { account: a, provider } = await account();
     const built = await a.reclaimReferenceScripts();

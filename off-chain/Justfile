@@ -39,8 +39,8 @@ whoami: _install
 
 # Create an account owned by the MNEMONIC wallet: launch its Settings, mint the
 # Smart Wallet with Writ installed, save writ-account.json.
-create-account fee_address="" fee_ada="1" apply_delay_ms="0": _install
-    npx tsx src/cli.ts create-account {{fee_address}} {{fee_ada}} {{apply_delay_ms}}
+create-account fee_address="" fee_ada="1" apply_delay_ms="0" admin="": _install
+    npx tsx src/cli.ts create-account '{{fee_address}}' '{{fee_ada}}' '{{apply_delay_ms}}' '{{admin}}'
 
 # Add ADA to the account (anyone can deposit).
 deposit ada: _install
@@ -91,6 +91,11 @@ publish-refs: _install
 # returns the funds and all deposits (Settings, Writ, reference scripts).
 close file="writ-account.json": _install
     npx tsx src/cli.ts close {{file}}
+
+# As the account's cold admin (MNEMONIC = the admin key): close the wallet
+# alone and take its funds. Settings stay with the owner.
+admin-close file="writ-account.json": _install
+    npx tsx src/cli.ts admin-close {{file}}
 
 # Owner takes the reference-script deposits back.
 reclaim-refs: _install

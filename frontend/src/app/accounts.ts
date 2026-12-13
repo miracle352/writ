@@ -42,6 +42,9 @@ export function deploymentFromJson(text: string): WritDeployment {
   };
   if (typeof j?.owner !== "string" || !/^[0-9a-f]{56}$/.test(j.owner)) throw new Error("owner must be a 56-character key hash");
   if (typeof j.feeAddress !== "string") throw new Error("feeAddress is missing");
+  if (j.admin !== undefined && (typeof j.admin !== "string" || !/^[0-9a-f]{56}$/.test(j.admin))) {
+    throw new Error("admin must be a 56-character key hash");
+  }
   return {
     settingsSeed: seed(j.settingsSeed),
     walletSeed: seed(j.walletSeed),
@@ -49,6 +52,7 @@ export function deploymentFromJson(text: string): WritDeployment {
     applyDelay: Number(j.applyDelay ?? 0),
     feeAddress: j.feeAddress,
     actionFee: BigInt(j.actionFee ?? 0),
+    ...(j.admin !== undefined ? { admin: j.admin as string } : {}),
   };
 }
 
