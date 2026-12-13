@@ -73,6 +73,11 @@ unfreeze: _install
 keeper seconds="60" file="writ-account.json": _install
     npx tsx src/cli.ts keeper {{seconds}} {{file}}
 
+# As a grant holder, try to cheat: move take tUSD while writing claim tUSD in
+# the datum, skipping every off-chain check. The node should refuse it.
+attack take="20" claim="5" file="writ-account.json": _install
+    npx tsx src/cli.ts attack {{take}} {{claim}} {{file}}
+
 # Owner publishes the account's scripts as reference scripts (refundable
 # deposit, ~25 ADA each); every spend afterwards is ~11 KB smaller.
 publish-refs: _install

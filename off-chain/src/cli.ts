@@ -4,6 +4,7 @@
 
 import type { Asset, BuiltTx } from "@meshsdk/core";
 
+import { lyingPull } from "./attack.js";
 import { hasBundledBlueprint } from "./blueprint.js";
 import { chainTime } from "./chain.js";
 import {
@@ -189,6 +190,33 @@ const commands: Record<string, (args: string[]) => Promise<void>> = {
    * file: writ-account.json, or a JSON list of
    * { "account": <deployment or path>, "to"?: address, "ada"?: number }.
    */
+  // A dishonest grant holder: moves `take` tUSD while writing `claim` into the datum, and
+  // sends it straight to the node. Expect the node to refuse it; see src/attack.ts.
+  async attack([take = "20", claim = "5", file]) {
+    const s = await setup();
+    const deployment = file ? loadDeployment(file) : loadDeployment();
+    if (!deployment) die(`No account file: pass one, or run \`just create-account\` first.`);
+    const a = new WritAccount({ provider: s.provider, network: s.network, wallet: s.wallet, deployment });
+    const me = keyHashOf(await s.wallet.getChangeAddress());
+    const before = (await a.view()).state.grants.find((g) => g.key === me);
+    if (!before) die("Your wallet holds no grant on this account.");
+    const to = before.grant.recipients[0];
+    const units = (n: string) => [{ unit: TEST_DOLLAR_UNIT, quantity: (BigInt(Math.round(Number(n) * 1e6))).toString() }];
+    console.log(`taking ${take} tUSD while the datum says ${claim} tUSD, sending it to the node...`);
+    const built = await lyingPull(a, me, to, units(take), units(claim));
+    await built.sign();
+    try {
+      await built.submit();
+      die(`The node accepted it: ${built.txHash}. That would be a bug in Writ.`);
+    } catch (e) {
+      const why = describe(e);
+      const script = why.includes("The PlutusV3 script failed") ? " (PlutusFailure: The PlutusV3 script failed)" : "";
+      console.log(`refused by the node${script}:\n  ${why.slice(0, 400)}`);
+    }
+    const after = (await a.view()).state.grants.find((g) => g.key === me);
+    console.log(`spent this period, before and after: ${JSON.stringify(before.grant.spent.map(String))} -> ${JSON.stringify(after?.grant.spent.map(String))}`);
+  },
+
   async keeper([seconds = "60", file = ACCOUNT_FILE]) {
     const s = await setup();
     const key = keyHashOf(await s.wallet.getChangeAddress());

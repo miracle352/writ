@@ -4,7 +4,7 @@ Writ runs on Cardano **preprod**. It has **not been audited**, and neither
 has the contracts-library it builds on (pre-release, pinned at Aiken
 v0.1.0 and `@contracts-library/meshjs` 0.2.0). Use test ADA only.
 
-This page says what a grant key can and can't do, which attacks we checked,
+This page says what a grant key can and can't do, which attacks I checked,
 and where each defence is tested. The rules themselves are in
 [`spec/writ.md`](spec/writ.md); the tests are in
 [`on-chain/lib/writ/logic.test.ak`](on-chain/lib/writ/logic.test.ak).
@@ -20,13 +20,13 @@ It can't: pay anyone else, move an asset that isn't listed, reset or move its
 counter, touch other grants, unfreeze the account, add owners, change the
 signer list, or close the wallet.
 
-## Attacks we checked
+## Attacks I checked
 
 | Attack | Why it fails | Test |
 |---|---|---|
 | Spend more than the limit, in one pull or across several in a period | The grant's counter is stored on-chain and checked on every pull | `grant_cannot_exceed_limit`, `..._across_pulls_in_same_period`, `prop_charge_never_exceeds_limit` |
 | Pay an address that isn't a recipient | Every output must be the wallet, a recipient or the fee address | `grant_cannot_pay_unlisted_address` |
-| Swap wallet funds for the submitter's own funds | Same strict destination rule. **Our own devnet test found this one** in an earlier, looser rule ("outflow covered by recipients"); the rule was replaced before deployment | `wallet_funds_cannot_be_swapped_for_submitter_funds` |
+| Swap wallet funds for the submitter's own funds | Same strict destination rule. **My own devnet test found this one** in an earlier, looser rule ("outflow covered by recipients"); the rule was replaced before deployment | `wallet_funds_cannot_be_swapped_for_submitter_funds` |
 | Send "change" to a non-recipient | Same rule, no exceptions for change | `change_to_a_non_recipient_is_rejected` |
 | Move value out without an output (donation, deposits, proposals) | Rejected outright for grant spends | `hidden_outflow_is_rejected` |
 | Park funds at the wallet's script address with the attacker's stake key | Only the NFT-bearing output counts as the wallet, so anything else at that address is charged like a payment; the library's spend check also refuses such outputs | `parking_funds_cannot_skip_the_counter`, `parking_funds_at_the_wallet_script_counts_as_spending` |
@@ -38,13 +38,22 @@ signer list, or close the wallet.
 | Skip the fee | A fee output is required | `fee_is_required` |
 | Make an owner key also a grantee | Refused when the state is written, including at account creation | `state_rejects_owner_as_grant_key`, devnet step 9 |
 
-**The tests check the right thing.** For each rule we switched the check off
+**The tests check the right thing.** For each rule I switched the check off
 and confirmed a test fails (mutation testing): every one of the 13 rules is
 caught. The same was done for the parking and double-satisfaction defences.
 The devnet end-to-end run (`just test`) repeats the main attacks against a
 real ledger: over-budget, a thief's address, a frozen account, a revoked key.
 
-## Limits we know about
+**Try it on preprod yourself.** `just attack` (in `off-chain/`, with a grant
+key as `MNEMONIC`) builds a pull that takes 20 tUSD while the new datum says
+5, skips every check in the SDK and skips local script evaluation, so the
+transaction reaches the node. The node runs the Writ validator and refuses
+it (`PlutusFailure: The PlutusV3 script failed`); nothing lands and the
+grant's spent amount is unchanged. Run on Dec 13, 2026 against the
+mainnet-shaped account: tx `6982d6cc…` was refused and never appeared on
+chain. The code is in `off-chain/src/attack.ts`.
+
+## Limits I know about
 
 - **Signer changes take effect immediately on the demo and app-made
   accounts.** Settings supports a delay between proposing and applying a
@@ -68,7 +77,7 @@ real ledger: over-budget, a thief's address, a frozen account, a revoked key.
 - **tUSD is not money.** Anyone can mint it; it only stands in for a
   stablecoin on preprod. On mainnet a grant would name a real stablecoin's
   policy, and the validator treats every asset the same way.
-- **Tool issues we found** (and worked around) are in
+- **Tool issues I found** (and worked around) are in
   [`docs/findings.md`](docs/findings.md).
 
 ## The website and app
